@@ -9,6 +9,7 @@ let carregadas = new Set();
 const colocadas = new Set();
 let antesDoAtalho = null; // cores guardadas ao apertar K (null: atalho desligado)
 const ouvintes = new Set();
+const ouvintesColeta = new Set();
 const chavesSoltas = [];
 const DISTANCIA_COLETA = 3.4;
 const ALTURA_CENTRO_JOGADOR = 2;
@@ -23,7 +24,13 @@ export function adicionarChave(cor) {
   if (!CORES_CHAVES.includes(cor) || carregadas.has(cor) || colocadas.has(cor)) return false;
   carregadas.add(cor);
   avisar();
+  for (const funcao of ouvintesColeta) funcao(cor);
   return true;
+}
+
+// chamado quando o jogador pega uma chave solta no chão (usado para o som)
+export function aoColetarChave(funcao) {
+  ouvintesColeta.add(funcao);
 }
 
 export function prepararChavesSoltas(scene, colors) {

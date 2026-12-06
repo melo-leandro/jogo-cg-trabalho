@@ -14,13 +14,16 @@ import { castleDoors } from "./models/doors.js";
 import { shortHouseDoors } from "./models/shortHouse.js";
 import { tallHouseDoors } from "./models/tallHouse.js";
 import { doorInteraction, doorLerping } from "./mechanics/doorMechanics.js";
-import { aoMudarChaves, alternarTodasAsChaves } from "./mechanics/keys.js";
+import { aoMudarChaves, alternarTodasAsChaves, aoColetarChave } from "./mechanics/keys.js";
 import { criarMecanicaPortal } from "./mechanics/portalMechanics.js";
 import { createEnemies } from "./mechanics/enemies.js";
 import { createVictorySwirl } from "./world/victorySwirl.js";
 import { finishInit, startRequested } from "./core/loadingManager.js";
+import { initAudio, play, toggleMusic, unlockAudio } from "./audio/sound.js";
 
 const { scene, renderer, camera, grounds, wallCollisions, playerCollisions, toggleDayNight, portal } = createWorld();
+
+initAudio(camera);
 
 const initialCamera = camera.clone(false);
 restoreCamera(camera);
@@ -45,6 +48,7 @@ let hasWon = false;
 let started = false;
 startRequested.then(() => {
   started = true;
+  unlockAudio(); // o clique em START libera o áudio e a música começa ligada
   try { controls.lock(true); } catch (error) { console.warn("Nao foi possivel travar o mouse.", error); }
 });
 const enemySystem = createEnemies(scene, wallCollisions, playerCollisions, grounds);
@@ -73,10 +77,19 @@ window.addEventListener("keydown", (event) => {
 
 // chaves e portal
 aoMudarChaves((carregadas, colocadas) => hud.setKeys(carregadas, colocadas));
+aoColetarChave(() => play("key_pickup"));
 const portalMechanics = criarMecanicaPortal(portal, {
-  aoColocarEsfera: (colocadas, total) => hud.showMessage(`Esfera colocada no pedestal (${colocadas}/${total})`),
-  aoAbrir: () => hud.showMessage("O portal se abriu! Entre no círculo para escapar."),
+  aoColocarEsfera: (colocadas, total) => {
+    play("key_placed");
+    hud.showMessage(`Esfera colocada no pedestal (${colocadas}/${total})`);
+  },
+  aoAbrir: () => {
+    play("portal_open");
+    hud.showMessage("O portal se abriu! Entre no círculo para escapar.");
+  },
   aoEntrar: () => {
+    play("portal_close");
+    setTimeout(() => play("victory"), 1200);
     hasWon = true;
     saveCamera(initialCamera);
     controls.unlock();
@@ -125,11 +138,18 @@ window.addEventListener("keydown", (event) => {
   jump();
 });
 
-// qualquer botão do mouse dispara (respeitando o tempo de recarga)
-window.addEventListener("mousedown", () => {
+// somente o botão esquerdo dispara (o direito será do escudo), respeitando a recarga
+window.addEventListener("mousedown", (event) => {
+  if (event.button !== 0) return;
   if (!hasWon && !isInOrbitMode() && !isBuildCameraEnabled() && controls.isLocked) {
-    atirar(scene, camera, besta, boltColliders);
+    if (atirar(scene, camera, besta, boltColliders)) play("player_shoot");
   }
+});
+
+// Q liga e desliga a música de fundo
+window.addEventListener("keydown", (event) => {
+  if (event.code !== "KeyQ" || event.repeat) return;
+  hud.showMessage(toggleMusic() ? "Música ligada" : "Música desligada");
 });
 renderer.domElement.addEventListener("contextmenu", (event) => event.preventDefault());
 
@@ -167,7 +187,13 @@ function render() {
     }
   }
 
+  const wasOpen = doorGroups.map((doorGroup) => doorGroup.isOpen);
   doorInteraction(doorGroups, camera);
+  doorGroups.forEach((doorGroup, index) => {
+    if (doorGroup.isOpen && !wasOpen[index]) {
+      play("door_open", { position: doorGroup.doors[0][0].getWorldPosition(new THREE.Vector3()) });
+    }
+  });
   const isPlaying = started && !hasWon && controls.isLocked && !isInOrbitMode() && !isBuildCameraEnabled();
   enemySystem.update(delta, camera, isPlaying);
 
