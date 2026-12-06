@@ -21,6 +21,7 @@ import { createVictorySwirl } from "./world/victorySwirl.js";
 import { finishInit, startRequested } from "./core/loadingManager.js";
 import { initAudio, play, toggleMusic, unlockAudio } from "./audio/sound.js";
 import { createPlayerHealth } from "./mechanics/playerHealth.js";
+import { createEnemyProjectiles } from "./mechanics/enemyProjectiles.js";
 
 const { scene, renderer, camera, grounds, wallCollisions, playerCollisions, toggleDayNight, portal } = createWorld();
 
@@ -52,6 +53,7 @@ const health = createPlayerHealth({
   onDeath: () => {
     isDead = true;
     controls.unlock();
+    enemyProjectiles.clear();
     play("game_over");
     hud.showGameOver();
   }
@@ -83,7 +85,18 @@ startRequested.then(() => {
   unlockAudio(); // o clique em START libera o áudio e a música começa ligada
   try { controls.lock(true); } catch (error) { console.warn("Nao foi possivel travar o mouse.", error); }
 });
-const enemySystem = createEnemies(scene, wallCollisions, playerCollisions, grounds);
+// projéteis dos inimigos: se desfazem em paredes e pisos e machucam o player
+const enemyProjectiles = createEnemyProjectiles(scene, boltColliders, {
+  onPlayerHit: () => damagePlayer(false)
+});
+const enemySystem = createEnemies(scene, wallCollisions, playerCollisions, grounds, {
+  isPlayerAlive: () => !isDead && !hasWon,
+  onEnemyShoot: (enemy, origin, target) => {
+    if (enemyProjectiles.fire(enemy, origin, target)) play("enemy_shoot", { position: origin });
+  },
+  onEnemyHit: (enemy) => play("enemy_hit", { position: enemy.group.position }),
+  onEnemyDie: (enemy) => play("enemy_die", { position: enemy.group.position })
+});
 const buildModeEnabled = isBuildCameraEnabled();
 arma.visible = !buildModeEnabled;
 hud.setCrosshairVisible(!buildModeEnabled);
@@ -121,6 +134,7 @@ const portalMechanics = criarMecanicaPortal(portal, {
   },
   aoEntrar: () => {
     play("portal_close");
+    enemyProjectiles.clear();
     setTimeout(() => play("victory"), 1200);
     hasWon = true;
     saveCamera(initialCamera);
@@ -235,6 +249,7 @@ function render() {
   });
   const isPlaying = started && !hasWon && !isDead && controls.isLocked && !isInOrbitMode() && !isBuildCameraEnabled();
   enemySystem.update(delta, camera, isPlaying);
+  enemyProjectiles.update(delta, camera, isPlaying);
 
   for (const doorGroup of doorGroups) {
     for (const [door, openRotation, animationSpeed = 0.05] of doorGroup.doors) {

@@ -78,6 +78,10 @@ export function createEnemy(definition, onHit) {
     speed: 4,
     direction: definition.direction,
     initialDirection: definition.direction,
+    kind: definition.type === "cylinder" ? "slime" : "bat",
+    engaged: false,                 // alerta: viu o player e parou de patrulhar
+    cooldown: 1 + Math.random(),    // espera antes do primeiro tiro (varia por inimigo)
+    flashTime: 0,                   // tempo restante do brilho de dano
     axis: definition.axis,
     limits: definition.limits,
     collisionRadius: definition.type === "cylinder" ? 1.3 : 1,
