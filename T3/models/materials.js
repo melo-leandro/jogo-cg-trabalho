@@ -23,6 +23,12 @@ export const foundationMaterial = new THREE.MeshStandardMaterial({
     normalScale: new THREE.Vector2(0.65, 0.65),
     roughness: 0.97
 });
+export const gravelMaterial = new THREE.MeshStandardMaterial({
+    map: loadTexture("Pebbles_002_COLOR.jpg"),
+    normalMap: loadTexture("Pebbles_002_NRM.jpg", THREE.NoColorSpace),
+    normalScale: new THREE.Vector2(0.65, 0.65),
+    roughness: 0.96
+});
 
 export const grassMap = loadTexture("grass.jpg");
 export const woodMap = loadTexture("wood.png");

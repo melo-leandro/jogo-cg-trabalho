@@ -1,10 +1,17 @@
 import * as THREE from "three";
-import { stoneMaterial } from "../models/tools.js";
+import {
+  foundationMaterial,
+  gravelMaterial,
+  grassMap,
+  tileUVs
+} from "../models/materials.js";
 import { createTrees } from "./trees.js";
 
 const CELL_SIZE = 600;
 const GROUND_DEPTH = 3.5;
 const CELL_CENTERS = [-CELL_SIZE, 0, CELL_SIZE];
+const GROUND_TILE_SIZE = 7;
+const PATH_TILE_SIZE = 2.5;
 const PATH_WIDTH = 8;
 const PATH_CENTER = CELL_SIZE / 2 + 20;
 const PATH_SURFACE_Y = 0.04;
@@ -16,22 +23,27 @@ const JUNCTION_CLEARANCE_X = 42;
 const JUNCTION_CLEARANCE_Z = 24;
 
 export function createExteriorEnvironment(scene, bridgePath) {
-  const grassMaterial = new THREE.MeshLambertMaterial({ color: "#62922f" });
-  const groundMaterials = [
-    stoneMaterial,
-    stoneMaterial,
-    grassMaterial,
-    stoneMaterial,
-    stoneMaterial,
-    stoneMaterial
-  ];
-  const groundGeometry = new THREE.BoxGeometry(CELL_SIZE, GROUND_DEPTH, CELL_SIZE);
+  const grassMaterial = new THREE.MeshStandardMaterial({
+    map: grassMap,
+    roughness: 1,
+    color: "#e6e0c7"
+  });
+  const hiddenMaterial = new THREE.MeshBasicMaterial({ visible: false });
+  const groundGeometry = createGroundGeometry();
   const grounds = [];
 
   for (const x of CELL_CENTERS) {
     for (const z of CELL_CENTERS) {
       if (x === 0 && z === 0) continue;
 
+      const groundMaterials = [
+        hasExteriorGround(x + CELL_SIZE, z) ? hiddenMaterial : foundationMaterial,
+        hasExteriorGround(x - CELL_SIZE, z) ? hiddenMaterial : foundationMaterial,
+        grassMaterial,
+        foundationMaterial,
+        hasExteriorGround(x, z + CELL_SIZE) ? hiddenMaterial : foundationMaterial,
+        hasExteriorGround(x, z - CELL_SIZE) ? hiddenMaterial : foundationMaterial
+      ];
       const ground = new THREE.Mesh(groundGeometry, groundMaterials);
       ground.position.set(x, -GROUND_DEPTH / 2, z);
       ground.receiveShadow = true;
@@ -41,7 +53,7 @@ export function createExteriorEnvironment(scene, bridgePath) {
     }
   }
 
-  const pathMaterial = new THREE.MeshLambertMaterial({ color: "#ceb38b" });
+  const pathMaterial = gravelMaterial;
   const bridgeExtension = createBridgeExtension(bridgePath, pathMaterial);
   const landConnector = createLandConnector(pathMaterial);
   const perimeterPath = createPerimeterPath(pathMaterial);
@@ -57,20 +69,50 @@ export function createExteriorEnvironment(scene, bridgePath) {
   return { grounds };
 }
 
+function hasExteriorGround(x, z) {
+  return CELL_CENTERS.includes(x) &&
+    CELL_CENTERS.includes(z) &&
+    (x !== 0 || z !== 0);
+}
+
+function createGroundGeometry() {
+  return tileUVs(
+    new THREE.BoxGeometry(CELL_SIZE, GROUND_DEPTH, CELL_SIZE),
+    GROUND_TILE_SIZE
+  );
+}
+
+function createPathDeckGeometry(width, height, depth) {
+  const geometry = tileUVs(
+    new THREE.BoxGeometry(width, height, depth),
+    GROUND_TILE_SIZE
+  );
+  const uv = geometry.attributes.uv;
+  const normal = geometry.attributes.normal;
+  const pathScale = GROUND_TILE_SIZE / PATH_TILE_SIZE;
+
+  for (let index = 0; index < uv.count; index++) {
+    if (normal.getY(index) < 0.5) continue;
+    uv.setXY(index, uv.getX(index) * pathScale, uv.getY(index) * pathScale);
+  }
+  uv.needsUpdate = true;
+  return geometry;
+}
+
 function createBridgeExtension(bridgeSand, material) {
   bridgeSand.updateWorldMatrix(true, true);
   const bridgeOuterEndX = new THREE.Box3().setFromObject(bridgeSand).min.x + PATH_JOIN_OVERLAP;
   const extensionLength = bridgeOuterEndX - WATER_EDGE_X;
   const materials = [
-    stoneMaterial,
-    stoneMaterial,
+    foundationMaterial,
+    foundationMaterial,
     material,
-    stoneMaterial,
-    stoneMaterial,
-    stoneMaterial
+    foundationMaterial,
+    foundationMaterial,
+    foundationMaterial
   ];
   const extension = new THREE.Mesh(
-    new THREE.BoxGeometry(extensionLength, GROUND_DEPTH + PATH_SURFACE_Y, 6),
+    createPathDeckGeometry(extensionLength, GROUND_DEPTH + PATH_SURFACE_Y, 6),
     materials
   );
   extension.position.set(
@@ -88,7 +130,7 @@ function createLandConnector(material) {
   const connectorLength = connectorStartX - PATH_JOIN_X;
   const connectorTopY = PATH_SURFACE_Y + PATH_JOIN_LIFT;
   const connector = new THREE.Mesh(
-    new THREE.BoxGeometry(connectorLength, connectorTopY, 6),
+    tileUVs(new THREE.BoxGeometry(connectorLength, connectorTopY, 6), PATH_TILE_SIZE),
     material
   );
   connector.position.set(
@@ -119,7 +161,10 @@ function createPerimeterPath(material) {
   hole.closePath();
   path.holes.push(hole);
 
-  const perimeter = new THREE.Mesh(new THREE.ShapeGeometry(path), material);
+  const perimeter = new THREE.Mesh(
+    tileUVs(new THREE.ShapeGeometry(path), PATH_TILE_SIZE),
+    material
+  );
   perimeter.rotation.x = -Math.PI / 2;
   perimeter.position.y = PATH_SURFACE_Y;
   perimeter.receiveShadow = true;

@@ -1,16 +1,10 @@
 import * as THREE from 'three';
-import { foundationMaterial, grassMap, interiorWallMaterial, loadTexture, tileUVs } from "./materials.js";
+import { foundationMaterial, gravelMaterial, grassMap, interiorWallMaterial, tileUVs } from "./materials.js";
 import { unirSolidos } from "./tools.js";
 
 const bridge = new THREE.Group();
 const grassMaterial = new THREE.MeshStandardMaterial({
     map: grassMap, roughness: 1, color: "#e6e0c7"
-});
-const gravelMaterial = new THREE.MeshStandardMaterial({
-    map: loadTexture("Pebbles_002_COLOR.jpg"),
-    normalMap: loadTexture("Pebbles_002_NRM.jpg", THREE.NoColorSpace),
-    normalScale: new THREE.Vector2(0.65, 0.65),
-    roughness: 0.96
 });
 const ruinMaterial = interiorWallMaterial.clone();
 ruinMaterial.color.set("#81776a");
@@ -71,4 +65,4 @@ const ruin = new THREE.Mesh(
 ruin.position.set(152, 0.06, 6);
 bridge.add(ruin);
 
-export { bridge, sand as bridgeSand };
+export { bridge, path as bridgeSand };
