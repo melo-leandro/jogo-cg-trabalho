@@ -34,6 +34,8 @@ let camera = null;
 let music = null;
 let musicEnabled = true; // a música começa ligada
 let musicStarted = false;
+let sfxEnabled = true;
+try { sfxEnabled = localStorage.getItem("t3.sfx") !== "off"; } catch { /* mantém ligado */ }
 
 export function initAudio(playerCamera) {
   camera = playerCamera;
@@ -82,8 +84,21 @@ export function toggleMusic() {
   return musicEnabled;
 }
 
+// Tecla M: liga ou desliga os efeitos sonoros (a música tem a tecla Q).
+// A escolha fica salva no navegador. Retorna true se os efeitos ficaram ligados.
+export function toggleSfx() {
+  sfxEnabled = !sfxEnabled;
+  try { localStorage.setItem("t3.sfx", sfxEnabled ? "on" : "off"); } catch { /* ignora */ }
+  return sfxEnabled;
+}
+
+export function isSfxEnabled() {
+  return sfxEnabled;
+}
+
 // position (opcional): Vector3 do emissor; o volume cai com a distância.
 export function play(name, { volume = 1, rate = 1, position = null } = {}) {
+  if (!sfxEnabled) return;
   const buffer = buffers.get(name);
   if (!buffer || !listener) return;
 

@@ -134,3 +134,26 @@ html, body {
 .button:not(:disabled):hover {
   background-color: #d63a42;
 }
+
+/* escolha de dificuldade (acima do botão START) */
+#difficulty-select {
+  position: absolute;
+  top: calc(50% + 182px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+}
+.diff-btn {
+  min-width: 84px;
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #f1ead8;
+  font: 600 14px system-ui, sans-serif;
+  cursor: pointer;
+}
+.diff-btn:hover { background: rgba(255, 255, 255, 0.14); }
+.diff-btn.selected { background: #e6c872; border-color: #e6c872; color: #1b1608; }
+.diff-btn:focus-visible { outline: 2px solid #8f8eff; outline-offset: 2px; }

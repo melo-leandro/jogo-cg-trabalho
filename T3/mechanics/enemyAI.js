@@ -2,10 +2,10 @@ import * as THREE from "three";
 import {
   AIM_TOLERANCE,
   DISENGAGE_FACTOR,
-  ENEMY_BEHAVIOR,
   PLAYER_EYE_TO_CHEST
 } from "./enemyConfig.js";
 import { firstColliderHit } from "./collision.js";
+import { getEnemyBehavior } from "./difficulty.js";
 
 const origin = new THREE.Vector3();
 const target = new THREE.Vector3();
@@ -31,7 +31,7 @@ export function approachAngle(current, goal, maxStep) {
 //             atira de tempos em tempos.
 // Retorna true se o inimigo está em alerta (e portanto NÃO deve patrulhar neste quadro).
 export function updateEnemyAI(enemy, delta, camera, wallCollisions, shoot, playerAlive = true) {
-  const behavior = ENEMY_BEHAVIOR[enemy.kind];
+  const behavior = getEnemyBehavior(enemy.kind);
   const position = enemy.group.position;
   enemy.cooldown = Math.max(0, enemy.cooldown - delta);
 

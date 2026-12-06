@@ -20,7 +20,8 @@ import { criarMecanicaPortal } from "./mechanics/portalMechanics.js";
 import { createEnemies } from "./mechanics/enemies.js";
 import { createVictorySwirl } from "./world/victorySwirl.js";
 import { finishInit, startRequested } from "./core/loadingManager.js";
-import { initAudio, play, toggleMusic, unlockAudio } from "./audio/sound.js";
+import "./core/difficultySelect.js";
+import { initAudio, isSfxEnabled, play, toggleMusic, toggleSfx, unlockAudio } from "./audio/sound.js";
 import { createPlayerHealth } from "./mechanics/playerHealth.js";
 import { createEnemyProjectiles } from "./mechanics/enemyProjectiles.js";
 import { createShield } from "./mechanics/shield.js";
@@ -47,6 +48,7 @@ const besta = criarArma(camera);
 const { arma } = besta;
 const shield = createShield(camera, besta, () => play("shield_up"));
 const hud = createHud();
+hud.setSfx(isSfxEnabled());
 
 // ---- vida do jogador ----
 let isDead = false;
@@ -86,6 +88,8 @@ let hasWon = false;
 let started = false;
 startRequested.then(() => {
   started = true;
+  enemySystem.applyDifficulty();
+  hud.refreshDifficulty();
   unlockAudio(); // o clique em START libera o áudio e a música começa ligada
   try { controls.lock(true); } catch (error) { console.warn("Nao foi possivel travar o mouse.", error); }
 });
@@ -229,6 +233,15 @@ window.addEventListener("keydown", (event) => {
   const musicOn = toggleMusic();
   hud.setMusic(musicOn);
   hud.notify(musicOn ? "Música ligada" : "Música desligada", { icon: musicOn ? "music" : "musicOff" });
+});
+
+// Tecla M: liga e desliga os efeitos sonoros (independente da música)
+window.addEventListener("keydown", (event) => {
+  if (event.code !== "KeyM" || event.repeat) return;
+  const sfxOn = toggleSfx();
+  hud.setSfx(sfxOn);
+  hud.notify(sfxOn ? "Efeitos sonoros ligados" : "Efeitos sonoros desligados", { icon: sfxOn ? "volume" : "volumeOff" });
+  if (sfxOn) play("key_pickup", { volume: 0.5 });
 });
 document.addEventListener("contextmenu", (event) => event.preventDefault());
 
