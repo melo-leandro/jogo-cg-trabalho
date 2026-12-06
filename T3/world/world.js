@@ -7,11 +7,12 @@ import { castelo } from "../models/castle.js";
 import { tallHouse } from "../models/tallHouse.js";
 import { shortHouse } from "../models/shortHouse.js";
 import { createWallCollision } from "../mechanics/collision.js";
-import { bridge } from "../models/bridge.js";
+import { bridge, bridgeSand } from "../models/bridge.js";
 import { criarPortal } from "../models/portal.js";
 import { configureWorldShadows, createDayNightLighting } from "./lighting.js";
 import { createWater } from "./water.js";
 import { createTorches } from "./torches.js";
+import { createExteriorEnvironment } from "./exterior.js";
 
 export function createWorld() {
   const scene = new THREE.Scene();
@@ -44,6 +45,7 @@ export function createWorld() {
   const portal = criarPortal();
   portal.grupo.position.set(castleCenterX - 25, 0, 40);
   castleArea.add(portal.grupo);
+  const exterior = createExteriorEnvironment(scene, bridgeSand);
   configureWorldShadows(scene);
   const torchPlacements = [
     {
@@ -136,7 +138,7 @@ export function createWorld() {
     scene,
     renderer,
     camera,
-    grounds: [water.mesh, courtyard, bridge, tallHouse, castelo, shortHouse, portal.grupo],
+    grounds: [water.mesh, courtyard, bridge, tallHouse, castelo, shortHouse, portal.grupo, ...exterior.grounds],
     wallCollisions: createWallCollision(collisionObjects),
     playerCollisions: createWallCollision(collisionObjects, true),
     toggleDayNight,

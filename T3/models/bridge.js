@@ -55,4 +55,4 @@ const ruin = new THREE.Mesh(
 ruin.position.set(152, 0.06, 6);
 bridge.add(ruin);
 
-export { bridge };
+export { bridge, sand as bridgeSand };
