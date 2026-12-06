@@ -1,151 +1,105 @@
-import { InfoBox } from "../libs/util/util.js";
 import { createKeyPanel } from "./keyPanel.js";
 import { createHealthBar } from "./healthBar.js";
+import { createToaster } from "./toast.js";
+import { createControlsPanel } from "./controlsPanel.js";
+import { icon } from "./icons.js";
 
 export function createHud() {
+  // ---- mira e barra de recarga da besta ----
   const crosshair = document.createElement("div");
-  crosshair.textContent = "+";
-  Object.assign(crosshair.style, {
-    position: "fixed",
-    left: "50%",
-    top: "50%",
-    transform: "translate(-50%, -50%)",
-    color: "red",
-    fontSize: "30px",
-    pointerEvents: "none"
-  });
+  crosshair.className = "crosshair";
+  crosshair.innerHTML = "<i></i><i></i><i></i><i></i><b></b>";
   document.body.appendChild(crosshair);
 
-  // barra de recarga da besta, logo abaixo da mira
+  const hitMarker = document.createElement("div");
+  hitMarker.className = "hitmarker";
+  hitMarker.innerHTML = "<i></i><i></i><i></i><i></i>";
+  document.body.appendChild(hitMarker);
+
   const reloadBar = document.createElement("div");
+  reloadBar.className = "reload-bar";
   const reloadFill = document.createElement("div");
-  Object.assign(reloadBar.style, {
-    position: "fixed",
-    left: "50%",
-    top: "calc(50% + 24px)",
-    width: "48px",
-    height: "4px",
-    transform: "translateX(-50%)",
-    background: "rgba(0, 0, 0, 0.45)",
-    borderRadius: "2px",
-    overflow: "hidden",
-    pointerEvents: "none",
-    display: "none"
-  });
-  Object.assign(reloadFill.style, {
-    width: "0%",
-    height: "100%",
-    background: "#e8d9a8"
-  });
   reloadBar.appendChild(reloadFill);
   document.body.appendChild(reloadBar);
   let crosshairVisible = true;
 
-  // infobox fixo com os comandos
-  const controlsBox = new InfoBox();
-  controlsBox.infoBox.style.removeProperty("bottom");
-  Object.assign(controlsBox.infoBox.style, {
-    top: "10px",
-    right: "10px",
-    left: "auto",
-    fontSize: "14px",
-    opacity: "0.8",
-    pointerEvents: "none"
-  });
-  controlsBox.add("Mover: WASD / Setas");
-  controlsBox.add("Olhar: Mouse");
-  controlsBox.add("Correr: Shift");
-  controlsBox.add("Pular: Espaço");
-  controlsBox.add("Disparar besta: Clique esquerdo");
-  controlsBox.add("Escudo: segurar botão direito");
-  controlsBox.add("Música: Q");
-  controlsBox.add("Invencibilidade: G");
-  controlsBox.add("Câmera orbital: C");
-  controlsBox.add("Câmera inicial: R");
-  controlsBox.add("Modo construção: B");
-  controlsBox.add("Dia/noite: H");
-  controlsBox.add("Todas as chaves: K");
-  controlsBox.show();
+  // ---- painéis ----
+  const toaster = createToaster();
+  const controls = createControlsPanel();
 
-  const orbitControlsBox = new InfoBox();
-  orbitControlsBox.infoBox.style.cssText = controlsBox.infoBox.style.cssText;
-  orbitControlsBox.add("Girar: Botão esquerdo do mouse");
-  orbitControlsBox.add("Arrastar: Botão direito do mouse");
-  orbitControlsBox.add("Zoom: Roda do mouse");
-  orbitControlsBox.add("Voltar: C");
-  orbitControlsBox.add("Câmera inicial: R");
+  // canto inferior esquerdo: chaves em cima, vida embaixo
+  const bottomLeft = document.createElement("div");
+  bottomLeft.className = "hud-bottom-left";
+  document.body.appendChild(bottomLeft);
+  const setKeys = createKeyPanel(bottomLeft);
+  const healthBar = createHealthBar(bottomLeft);
 
-  // infobox do modo de construção
-  const buildModeBox = new InfoBox();
+  // canto superior esquerdo: indicadores de música e de dia ou noite
+  const chips = document.createElement("div");
+  chips.className = "hud-chips";
+  chips.innerHTML =
+    `<div class="chip" id="chip-music" title="Música (Q)"><span class="chip-icon"></span><kbd>Q</kbd></div>` +
+    `<div class="chip" id="chip-daynight" title="Dia e noite (H)"><span class="chip-icon"></span><kbd>H</kbd></div>`;
+  document.body.appendChild(chips);
+  const musicChip = chips.querySelector("#chip-music");
+  const dayNightChip = chips.querySelector("#chip-daynight");
 
-  const box = buildModeBox.infoBox;
-
-  box.style.removeProperty("bottom");
-  box.style.removeProperty("right");
-
-  Object.assign(box.style, {
-    top: "10px",
-    left: "10px",
-    width: "max-content",
-    maxWidth: "calc(100vw - 20px)"
-  });
-
-  let messageTimeout;
-
-  function showMessage(text) {
-    clearTimeout(messageTimeout);
-    buildModeBox.infoBox.innerHTML = "";
-    buildModeBox.add(text);
-    buildModeBox.show();
-
-    messageTimeout = setTimeout(() => buildModeBox.infoBox.remove(), 2500);
+  function setMusic(on) {
+    musicChip.classList.toggle("off", !on);
+    musicChip.firstElementChild.innerHTML = icon(on ? "music" : "musicOff", { size: 20 });
   }
+  function setNight(isNight) {
+    dayNightChip.firstElementChild.innerHTML = icon(isNight ? "moon" : "sun", { size: 20 });
+    dayNightChip.classList.toggle("night", isNight);
+  }
+  setMusic(true); // a música começa ligada
+  setNight(false);
 
-  const setKeys = createKeyPanel();
-  const healthBar = createHealthBar();
+  window.addEventListener("keydown", (event) => {
+    if (event.code === "KeyT" && !event.repeat) controls.toggle();
+  });
 
+  // ---- telas de fim de jogo ----
   let restartHandler = () => window.location.reload();
 
-  function createRestartButton() {
-    const button = document.createElement("button");
-    button.textContent = "Reiniciar";
-    Object.assign(button.style, {
-      marginTop: "12px", padding: "10px 28px", font: "bold 18px sans-serif",
-      color: "white", background: "#b3262e", border: "none", borderRadius: "8px", cursor: "pointer"
-    });
-    button.addEventListener("click", () => restartHandler());
-    return button;
+  function createEndScreen({ id, iconName, iconColor, title, text, className }) {
+    const screen = document.createElement("div");
+    screen.id = id;
+    screen.className = `end-screen ${className}`;
+    screen.setAttribute("role", "alert");
+    screen.innerHTML =
+      `<div class="end-card">` +
+        `<div class="end-icon">${icon(iconName, { size: 64, color: iconColor })}</div>` +
+        `<h1>${title}</h1><p>${text}</p>` +
+        `<button class="btn-restart" type="button">Reiniciar <kbd>R</kbd></button>` +
+      `</div>`;
+    screen.querySelector("button").addEventListener("click", () => restartHandler());
+    document.body.appendChild(screen);
+    return screen;
   }
 
-  // tela de morte (HP chegou a zero)
-  const gameOverScreen = document.createElement("div");
-  Object.assign(gameOverScreen.style, {
-    position: "fixed", inset: "0", display: "none", placeItems: "center",
-    background: "rgba(40, 0, 0, 0.82)", color: "white", textAlign: "center",
-    font: "18px sans-serif", padding: "24px", zIndex: "1000"
+  const gameOverScreen = createEndScreen({
+    id: "game-over", className: "end-death", iconName: "skull", iconColor: "#ff6b6b",
+    title: "Você morreu", text: "Os monstros do castelo foram mais fortes. Tente de novo."
   });
-  gameOverScreen.setAttribute("role", "alert");
-  const gameOverContent = document.createElement("div");
-  gameOverContent.innerHTML = "<h1>Você morreu</h1><p>Os monstros do castelo foram mais fortes.</p>" +
-    "<p>Pressione R ou clique no botão para tentar de novo.</p>";
-  gameOverContent.appendChild(createRestartButton());
-  gameOverScreen.appendChild(gameOverContent);
-  document.body.appendChild(gameOverScreen);
+  const victoryScreen = createEndScreen({
+    id: "victory", className: "end-victory", iconName: "portal", iconColor: "#8fb4ff",
+    title: "Você escapou do castelo!", text: "As quatro chaves abriram o caminho. Fim de jogo."
+  });
 
-  const victoryScreen = document.createElement("div");
-  Object.assign(victoryScreen.style, {
-    position: "fixed", inset: "0", display: "none", placeItems: "center",
-    background: "#071226", color: "white", textAlign: "center",
-    font: "18px sans-serif", padding: "24px", zIndex: "1000", pointerEvents: "none"
-  });
-  victoryScreen.setAttribute("role", "status");
-  victoryScreen.innerHTML = `<div><h1>Você escapou do castelo!</h1>` +
-    `<p>As quatro chaves abriram o caminho. Fim de jogo.</p>` +
-    `<p>Pressione R ou clique no botão para jogar novamente.</p></div>`;
-  victoryScreen.firstElementChild.appendChild(createRestartButton());
-  document.body.appendChild(victoryScreen);
+  function notify(text, options) {
+    toaster.show(text, options);
+  }
+
+  let previousRatio = 1;
 
   return {
+    // pop-up com ícone: notify("texto", { type: "success", icon: "key", color: "#fff", duration: 3000 })
+    notify,
+    showMessage: (text) => notify(text),
+    setMusic,
+    setNight,
+
     showVictory(progress) {
       victoryScreen.style.display = "grid";
       victoryScreen.style.opacity = String(progress);
@@ -155,10 +109,31 @@ export function createHud() {
 
     setHealth(ratio, invincible = false) {
       healthBar.set(ratio, invincible);
+      if (ratio <= 0.25 && ratio > 0 && previousRatio > 0.25) {
+        notify("Vida baixa! Use o escudo (botão direito).", { type: "warning", icon: "heart", color: "#ff6b6b", duration: 3500 });
+      }
+      previousRatio = ratio;
     },
 
     flashDamage(shielded) {
       healthBar.flash(shielded);
+    },
+
+    popDamage(amount, shielded) {
+      healthBar.popDamage(amount, shielded);
+    },
+
+    setShieldActive(on) {
+      healthBar.setShield(on);
+      crosshair.classList.toggle("dim", on);
+    },
+
+    // marcador ao acertar um inimigo com o dardo (vermelho quando ele morre)
+    hitMarker(killed) {
+      hitMarker.classList.remove("go", "kill");
+      void hitMarker.offsetWidth;
+      hitMarker.classList.add("go");
+      if (killed) hitMarker.classList.add("kill");
     },
 
     showGameOver() {
@@ -187,16 +162,12 @@ export function createHud() {
     },
 
     showCameraMode(isOrbiting) {
-      controlsBox.infoBox.remove();
-      orbitControlsBox.infoBox.remove();
-      (isOrbiting ? orbitControlsBox : controlsBox).show();
+      controls.setMode(isOrbiting);
     },
 
     showBuildMode(isBuildMode) {
-      showMessage(isBuildMode ? "Modo construção ativado" : "Modo construção desativado");
+      notify(isBuildMode ? "Modo construção ativado" : "Modo construção desativado", { icon: "info" });
     },
-
-    showMessage,
 
     setKeys
   };

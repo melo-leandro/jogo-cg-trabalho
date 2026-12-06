@@ -1,36 +1,50 @@
 import { CORES_CHAVES } from "../models/key.js";
+import { icon } from "./icons.js";
 
 const nomesChaves = ["Laranja", "Azul", "Verde", "Roxa"];
 
-export function createKeyPanel() {
-  // chaves carregadas pelo jogador (canto inferior esquerdo)
-  const keysPanel = document.createElement("div");
-  Object.assign(keysPanel.style, {
-    position: "fixed",
-    left: "10px",
-    bottom: "10px",
-    padding: "8px 12px",
-    background: "rgba(0, 0, 0, 0.55)",
-    color: "white",
-    font: "14px sans-serif",
-    borderRadius: "6px",
-    pointerEvents: "none"
+// nome da chave pela cor (usado nos pop-ups)
+export function nomeDaChave(cor) {
+  const index = CORES_CHAVES.indexOf(cor);
+  return index >= 0 ? nomesChaves[index] : "";
+}
+
+// Painel de chaves: um ícone de chave por cor. Apagada = ausente, acesa = com você,
+// com selo de visto = já colocada no pedestal.
+export function createKeyPanel(parent = document.body) {
+  const panel = document.createElement("div");
+  panel.className = "keys-panel ui-panel";
+  panel.innerHTML = `<div class="keys-title"><span>CHAVES</span><span class="keys-count" title="Chaves já colocadas nos pedestais">0/4</span></div><div class="keys-row"></div>`;
+  parent.appendChild(panel);
+
+  const row = panel.querySelector(".keys-row");
+  const count = panel.querySelector(".keys-count");
+  const slots = CORES_CHAVES.map((cor, i) => {
+    const slot = document.createElement("div");
+    slot.className = "key-slot";
+    slot.style.setProperty("--key-color", cor);
+    slot.innerHTML = icon("key", { size: 30, color: cor }) + `<span class="key-badge">${icon("check", { size: 12 })}</span>`;
+    row.appendChild(slot);
+    return slot;
   });
-  document.body.appendChild(keysPanel);
+  const previous = CORES_CHAVES.map(() => "absent");
 
   // carried e placed: cores com o jogador e nos pedestais.
   return (carried, placed) => {
-    const slots = CORES_CHAVES.map((cor, i) => {
-      const owned = carried.includes(cor);
-      const used = placed.includes(cor);
-      const label = `Chave ${nomesChaves[i]}: ${used ? "no pedestal" : owned ? "com você" : "ausente"}`;
-      return `<span role="img" aria-label="${label}" title="${label}" ` +
-        `style="display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;` +
-        `width:14px;height:14px;margin-left:5px;border-radius:50%;color:${cor};font:bold 12px/1 sans-serif;` +
-        `border:2px solid ${cor};box-sizing:border-box;` +
-        (owned ? `background:${cor};box-shadow:0 0 6px ${cor};` : used ? "" : "opacity:0.4;") +
-        `">${used ? "X" : ""}</span>`;
-    }).join("");
-    keysPanel.innerHTML = `Chaves:${slots}`;
+    CORES_CHAVES.forEach((cor, i) => {
+      const state = placed.includes(cor) ? "placed" : carried.includes(cor) ? "owned" : "absent";
+      const slot = slots[i];
+      slot.classList.remove("absent", "owned", "placed");
+      slot.classList.add(state);
+      slot.title = `Chave ${nomesChaves[i]}: ${state === "placed" ? "no pedestal" : state === "owned" ? "com você" : "ausente"}`;
+      slot.setAttribute("aria-label", slot.title);
+      if (state !== "absent" && previous[i] === "absent") { // pequena animação ao ganhar a chave
+        slot.classList.remove("gain");
+        void slot.offsetWidth;
+        slot.classList.add("gain");
+      }
+      previous[i] = state;
+    });
+    count.textContent = `${placed.length}/${CORES_CHAVES.length}`;
   };
 }

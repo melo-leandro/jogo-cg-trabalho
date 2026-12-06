@@ -9,6 +9,7 @@ import { groundCollision, jump, resetPlayerGroundState, wallCollision } from "./
 import { atirar, atualizarBesta, atualizarProjeteis } from "./mechanics/shooting.js";
 import { renderWithWeapon } from "./world/renderWithWeapon.js";
 import { createHud } from "./ui/hud.js";
+import { nomeDaChave } from "./ui/keyPanel.js";
 import { createWorld } from "./world/world.js";
 import { castleDoors } from "./models/doors.js";
 import { shortHouseDoors } from "./models/shortHouse.js";
@@ -75,6 +76,7 @@ function damagePlayer(shielded) {
   if (result.hit) {
     play(shielded ? "shield_block" : "player_hit");
     if (result.damage > 0) hud.flashDamage(shielded);
+    hud.popDamage(result.damage, shielded);
   }
   return result;
 }
@@ -96,8 +98,8 @@ const enemySystem = createEnemies(scene, wallCollisions, playerCollisions, groun
   onEnemyShoot: (enemy, origin, target) => {
     if (enemyProjectiles.fire(enemy, origin, target)) play("enemy_shoot", { position: origin });
   },
-  onEnemyHit: (enemy) => play("enemy_hit", { position: enemy.group.position }),
-  onEnemyDie: (enemy) => play("enemy_die", { position: enemy.group.position })
+  onEnemyHit: (enemy) => { play("enemy_hit", { position: enemy.group.position }); hud.hitMarker(false); },
+  onEnemyDie: (enemy) => { play("enemy_die", { position: enemy.group.position }); hud.hitMarker(true); }
 });
 const buildModeEnabled = isBuildCameraEnabled();
 arma.visible = !buildModeEnabled;
@@ -115,24 +117,30 @@ window.addEventListener("keydown", (event) => {
     arma.visible = !isBuildCameraEnabled();
     hud.setCrosshairVisible(arma.visible);
     hud.showCameraMode(false);
-    hud.showMessage("Câmera de volta ao início.");
+    hud.notify("Câmera de volta ao início", { icon: "info" });
   }
   if (!hasWon && event.code === "KeyH" && !event.repeat) {
-    enemySystem.setNight(toggleDayNight());
+    const night = toggleDayNight();
+    enemySystem.setNight(night);
+    hud.setNight(night);
+    hud.notify(night ? "Noite: os inimigos despertaram" : "Dia: os inimigos dormem", { type: night ? "warning" : "info", icon: night ? "moon" : "sun" });
   }
 });
 
 // chaves e portal
 aoMudarChaves((carregadas, colocadas) => hud.setKeys(carregadas, colocadas));
-aoColetarChave(() => play("key_pickup"));
+aoColetarChave((cor) => {
+  play("key_pickup");
+  hud.notify(`Chave ${nomeDaChave(cor)} coletada`, { type: "key", icon: "key", color: cor });
+});
 const portalMechanics = criarMecanicaPortal(portal, {
   aoColocarEsfera: (colocadas, total) => {
     play("key_placed");
-    hud.showMessage(`Esfera colocada no pedestal (${colocadas}/${total})`);
+    hud.notify(`Chave colocada no pedestal (${colocadas}/${total})`, { type: "success", icon: "check" });
   },
   aoAbrir: () => {
     play("portal_open");
-    hud.showMessage("O portal se abriu! Entre no círculo para escapar.");
+    hud.notify("O portal se abriu! Entre no círculo para escapar.", { type: "success", icon: "portal", duration: 5000 });
   },
   aoEntrar: () => {
     play("portal_close");
@@ -151,7 +159,7 @@ window.addEventListener("keydown", (event) => {
   if (hasWon || event.code !== "KeyK" || event.repeat) return;
 
   const ativo = alternarTodasAsChaves();
-  hud.showMessage(ativo ? "Todas as chaves recebidas" : "Chaves anteriores restauradas");
+  hud.notify(ativo ? "Todas as chaves recebidas" : "Chaves anteriores restauradas", { type: "key", icon: "key" });
 });
 
 window.addEventListener("keydown", (event) => {
@@ -211,13 +219,16 @@ window.addEventListener("blur", () => shield.setHeld(false));
 // G liga e desliga a invencibilidade (depuração)
 window.addEventListener("keydown", (event) => {
   if (event.code !== "KeyG" || event.repeat || hasWon || isDead) return;
-  hud.showMessage(health.toggleInvincible() ? "Invencibilidade ligada" : "Invencibilidade desligada");
+  const god = health.toggleInvincible();
+  hud.notify(god ? "Invencibilidade ligada" : "Invencibilidade desligada", { type: god ? "success" : "info", icon: "shield" });
 });
 
 // Q liga e desliga a música de fundo
 window.addEventListener("keydown", (event) => {
   if (event.code !== "KeyQ" || event.repeat) return;
-  hud.showMessage(toggleMusic() ? "Música ligada" : "Música desligada");
+  const musicOn = toggleMusic();
+  hud.setMusic(musicOn);
+  hud.notify(musicOn ? "Música ligada" : "Música desligada", { icon: musicOn ? "music" : "musicOff" });
 });
 document.addEventListener("contextmenu", (event) => event.preventDefault());
 
@@ -278,6 +289,7 @@ function render() {
   hud.setReloadProgress(atualizarBesta(delta, besta, camera));
   atualizarProjeteis(delta, scene, boltColliders, enemySystem.targets);
   shield.update(delta, arma.visible && !isDead);
+  hud.setShieldActive(shield.isActive());
   renderWithWeapon(renderer, scene, camera, arma, shield.group);
   requestAnimationFrame(render);
 }
