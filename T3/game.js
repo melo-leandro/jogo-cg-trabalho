@@ -20,6 +20,7 @@ import { createEnemies } from "./mechanics/enemies.js";
 import { createVictorySwirl } from "./world/victorySwirl.js";
 import { finishInit, startRequested } from "./core/loadingManager.js";
 import { initAudio, play, toggleMusic, unlockAudio } from "./audio/sound.js";
+import { createPlayerHealth } from "./mechanics/playerHealth.js";
 
 const { scene, renderer, camera, grounds, wallCollisions, playerCollisions, toggleDayNight, portal } = createWorld();
 
@@ -28,7 +29,7 @@ initAudio(camera);
 const initialCamera = camera.clone(false);
 restoreCamera(camera);
 window.addEventListener("pagehide", () => {
-  if (!hasWon) saveCamera(camera);
+  if (!hasWon && !isDead && !restarting) saveCamera(camera);
 });
 // o dardo crava em paredes, pisos e também no chão
 const boltColliders = [...wallCollisions, ...grounds.filter((object) => object.isMesh)];
@@ -36,12 +37,43 @@ const boltColliders = [...wallCollisions, ...grounds.filter((object) => object.i
 const { controls, update: movePlayer } = createPlayerControls(
   camera,
   renderer.domElement,
-  () => !hasWon && !isInOrbitMode(),
+  () => !hasWon && !isDead && !isInOrbitMode(),
   isBuildCameraEnabled
 );
 const besta = criarArma(camera);
 const { arma } = besta;
 const hud = createHud();
+
+// ---- vida do jogador ----
+let isDead = false;
+let restarting = false;
+const health = createPlayerHealth({
+  onChange: (ratio, { invincible }) => hud.setHealth(ratio, invincible),
+  onDeath: () => {
+    isDead = true;
+    controls.unlock();
+    play("game_over");
+    hud.showGameOver();
+  }
+});
+
+// Reiniciar recarrega a página (volta à loading screen) com a câmera na posição inicial.
+function restartGame() {
+  restarting = true;
+  saveCamera(initialCamera);
+  window.location.reload();
+}
+hud.onRestart(restartGame);
+
+// Aplica o dano de um projétil. shielded: o escudo estava ativo?
+function damagePlayer(shielded) {
+  const result = health.damage(shielded);
+  if (result.hit) {
+    play(shielded ? "shield_block" : "player_hit");
+    if (result.damage > 0) hud.flashDamage(shielded);
+  }
+  return result;
+}
 let updateVictorySwirl = null;
 let hasWon = false;
 // o jogo só começa depois que a loading screen termina e o jogador clica em START
@@ -58,8 +90,8 @@ hud.setCrosshairVisible(!buildModeEnabled);
 
 window.addEventListener("keydown", (event) => {
   if (event.code === "KeyR" && !event.repeat) {
-    if (hasWon) {
-      window.location.reload();
+    if (hasWon || isDead) {
+      restartGame();
       return;
     }
     if (isInOrbitMode()) toggleOrbit(camera, renderer, controls);
@@ -146,6 +178,12 @@ window.addEventListener("mousedown", (event) => {
   }
 });
 
+// G liga e desliga a invencibilidade (depuração)
+window.addEventListener("keydown", (event) => {
+  if (event.code !== "KeyG" || event.repeat || hasWon || isDead) return;
+  hud.showMessage(health.toggleInvincible() ? "Invencibilidade ligada" : "Invencibilidade desligada");
+});
+
 // Q liga e desliga a música de fundo
 window.addEventListener("keydown", (event) => {
   if (event.code !== "KeyQ" || event.repeat) return;
@@ -187,6 +225,7 @@ function render() {
     }
   }
 
+  health.update(delta);
   const wasOpen = doorGroups.map((doorGroup) => doorGroup.isOpen);
   doorInteraction(doorGroups, camera);
   doorGroups.forEach((doorGroup, index) => {
@@ -194,7 +233,7 @@ function render() {
       play("door_open", { position: doorGroup.doors[0][0].getWorldPosition(new THREE.Vector3()) });
     }
   });
-  const isPlaying = started && !hasWon && controls.isLocked && !isInOrbitMode() && !isBuildCameraEnabled();
+  const isPlaying = started && !hasWon && !isDead && controls.isLocked && !isInOrbitMode() && !isBuildCameraEnabled();
   enemySystem.update(delta, camera, isPlaying);
 
   for (const doorGroup of doorGroups) {
