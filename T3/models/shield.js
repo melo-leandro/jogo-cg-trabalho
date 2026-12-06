@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { GLTFLoader } from "../build/jsm/loaders/GLTFLoader.js";
+import { FBXLoader } from "../build/jsm/loaders/FBXLoader.js";
 import { loadingManager } from "../core/loadingManager.js";
 import { CAMADA_ARMA } from "./gun.js";
 
@@ -81,18 +81,18 @@ function createProceduralShield() {
   return group;
 }
 
-// ---- escudo vindo de um asset (arquivo .glb) ----
-// Coloque o modelo em assets/shield.glb. Se o arquivo não existir ou falhar ao carregar,
+// ---- escudo vindo de um asset (arquivo .fbx) ----
+// O modelo (Lionheart_small.fbx e sua textura PNG) fica em assets/shield/. Se o arquivo não existir ou falhar ao carregar,
 // o escudo procedural acima continua sendo usado.
-const ASSET_URL = "./assets/shield.glb";
+const ASSET_URL = "./assets/shield/Lionheart_small.fbx";
 const ASSET_SIZE = 1.3;                              // maior dimensão do modelo na tela (unidades de cena)
-const ASSET_ROTATION = new THREE.Euler(0, Math.PI, 0); // vira a frente do modelo para longe do jogador
+// No arquivo Lionheart_small.fbx a frente do escudo aponta para +X e a empunhadura fica em -X.
+// Girar 90 graus em Y leva a frente para -Z (longe do jogador) e a empunhadura para a câmera.
+const ASSET_ROTATION = new THREE.Euler(0, Math.PI / 2, 0);
 const ASSET_OFFSET = new THREE.Vector3(0, -0.1, 0);  // deslocamento fino do centro
-// Ajuste ASSET_ROTATION se o modelo aparecer de lado ou de cabeça para baixo
-// (ex.: new THREE.Euler(0, 0, 0) se a frente dele já aponta para -Z).
+// Se trocar o arquivo por outro modelo, ajuste ASSET_ROTATION conforme a orientação dele.
 
-function prepareAsset(gltf) {
-  const model = gltf.scene;
+function prepareAsset(model) {
 
   // centraliza no centro da caixa que envolve o modelo e escala para ASSET_SIZE
   const box = new THREE.Box3().setFromObject(model);
@@ -127,9 +127,9 @@ export function createShieldModel() {
   fetch(ASSET_URL, { method: "HEAD" })
     .then((response) => {
       if (!response.ok) throw new Error(String(response.status));
-      new GLTFLoader(loadingManager).load(ASSET_URL, (gltf) => {
+      new FBXLoader(loadingManager).load(ASSET_URL, (fbx) => {
         holder.clear();
-        holder.add(prepareAsset(gltf));
+        holder.add(prepareAsset(fbx));
       });
     })
     .catch(() => console.info(`Asset ${ASSET_URL} não encontrado: usando o escudo procedural.`))
