@@ -18,6 +18,7 @@ import { aoMudarChaves, alternarTodasAsChaves } from "./mechanics/keys.js";
 import { criarMecanicaPortal } from "./mechanics/portalMechanics.js";
 import { createEnemies } from "./mechanics/enemies.js";
 import { createVictorySwirl } from "./world/victorySwirl.js";
+import { finishInit, startRequested } from "./core/loadingManager.js";
 
 const { scene, renderer, camera, grounds, wallCollisions, playerCollisions, toggleDayNight, portal } = createWorld();
 
@@ -40,6 +41,12 @@ const { arma } = besta;
 const hud = createHud();
 let updateVictorySwirl = null;
 let hasWon = false;
+// o jogo só começa depois que a loading screen termina e o jogador clica em START
+let started = false;
+startRequested.then(() => {
+  started = true;
+  try { controls.lock(true); } catch (error) { console.warn("Nao foi possivel travar o mouse.", error); }
+});
 const enemySystem = createEnemies(scene, wallCollisions, playerCollisions, grounds);
 const buildModeEnabled = isBuildCameraEnabled();
 arma.visible = !buildModeEnabled;
@@ -135,6 +142,8 @@ const doorGroups = [castleDoors, backCastleDoors, shortHouseDoors, tallHouseDoor
 const clock = new THREE.Timer();
 clock.connect(document);
 
+// o mundo terminou de ser montado: libera o onLoad da loading screen
+finishInit();
 render();
 
 function render() {
@@ -159,7 +168,7 @@ function render() {
   }
 
   doorInteraction(doorGroups, camera);
-  const isPlaying = !hasWon && controls.isLocked && !isInOrbitMode() && !isBuildCameraEnabled();
+  const isPlaying = started && !hasWon && controls.isLocked && !isInOrbitMode() && !isBuildCameraEnabled();
   enemySystem.update(delta, camera, isPlaying);
 
   for (const doorGroup of doorGroups) {

@@ -1,7 +1,9 @@
 import * as THREE from "three";
 import { GLTFLoader } from "../build/jsm/loaders/GLTFLoader.js";
+import { loadingManager } from "../core/loadingManager.js";
 
-const modelLoader = new GLTFLoader();
+// o loader usa o loadingManager para os modelos aparecerem na loading screen
+const modelLoader = new GLTFLoader(loadingManager);
 export const FADE_DURATION = 0.8;
 export const ENEMY_LIGHT_INTENSITY = 30;
 

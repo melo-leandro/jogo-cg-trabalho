@@ -1,21 +1,33 @@
 <!DOCTYPE html>
-<html>
+<html lang="pt-BR">
    <head>
-      <title>Jogo</title>
-      <meta name="viewport" content="width=device-width, initial-scale=1"> 
+      <title>Castelo | T3</title>
+      <meta name="viewport" content="width=device-width, initial-scale=1">
       <link rel="stylesheet" href="./resources/world.css">
+      <link rel="stylesheet" href="./resources/loadingScreen.css">
    </head>
 
    <body>
-      <script type="importmap"> 
+      <script type="importmap">
          {"imports": {
             "three": "./build/three.module.js"
          }}
-      </script>  
+      </script>
 
       <script src="./libs/glfx/glfx.js"></script>
 
-      <div id="webgl-output">     
+      <section id="loading-screen">
+         <h1 id="loading-title">CASTELO</h1>
+         <div id="loader"></div>
+         <div id="loading-info">
+            <div id="loading-bar"><div id="loading-bar-fill"></div></div>
+            <div id="loading-percent">0%</div>
+            <div id="loading-label">Preparando...</div>
+         </div>
+         <button class="button" id="myBtn" disabled>Carregando...</button>
+      </section>
+
+      <div id="webgl-output">
          <script type="module" src="game.js"></script>
       </div>
    </body>
