@@ -24,7 +24,7 @@ export function approachAngle(current, goal, maxStep) {
   return current + Math.sign(difference) * maxStep;
 }
 
-export function updateEnemyAI(enemy, delta, camera, wallCollisions, shoot, playerAlive = true) {
+export function updateEnemyCombat(enemy, delta, camera, wallCollisions, shoot, playerAlive = true) {
   const behavior = getEnemyBehavior(enemy.kind);
   const position = enemy.group.position;
   enemy.cooldown = Math.max(0, enemy.cooldown - delta);
