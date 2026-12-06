@@ -14,12 +14,13 @@ import { configureWorldShadows, createDayNightLighting } from "./lighting.js";
 import { createWater } from "./water.js";
 import { createTorches } from "./torches.js";
 import { createExteriorEnvironment } from "./exterior.js";
+import { createDayNightSkybox } from "./skybox.js";
 
 export function createWorld() {
   const scene = new THREE.Scene();
   const castleCenterX = 286.5;
   const renderer = initRenderer("rgb(135, 206, 235)");
-  const toggleDayNight = createDayNightLighting(scene, renderer);
+  const toggleLighting = createDayNightLighting(scene, renderer);
   const water = createWater();
 
   const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
@@ -49,6 +50,14 @@ export function createWorld() {
   castleArea.add(portal.grupo);
   const exterior = createExteriorEnvironment(scene, bridgeSand);
   configureWorldShadows(scene);
+  const skybox = createDayNightSkybox(scene, renderer);
+
+  function toggleDayNight() {
+    const isNight = toggleLighting();
+    skybox.setNight(isNight);
+    return isNight;
+  }
+
   const torchPlacements = [
     {
       parent: castelo,
@@ -78,8 +87,6 @@ export function createWorld() {
       wallClearance: 0.52,
       flameAtEyeLevel: true
     },
-    { parent: castelo, position: new THREE.Vector3(99, 20.05, -20) },
-    { parent: castelo, position: new THREE.Vector3(99, 20.05, 20) },
     {
       parent: castelo,
       position: new THREE.Vector3(67.9, 1.6, -2.7),
@@ -144,6 +151,7 @@ export function createWorld() {
     wallCollisions: createWallCollision(collisionObjects),
     playerCollisions: createWallCollision(collisionObjects, true),
     toggleDayNight,
+    updateSky: skybox.update,
     updateWater: water.update,
     updateTorches: torches.update,
     portal

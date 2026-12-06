@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "../build/jsm/loaders/GLTFLoader.js";
 import { loadingManager } from "../core/loadingManager.js";
 import Fire from "../libs/util/shaders/fire.js";
+import { CAMADA_ARMA } from "../models/gun.js";
 
 // Asset: "PS1/PSX Wooden Torch" by adamrobo86, licensed under CC BY 4.0.
 const TORCH_ASSET = "./assets/ps1psx_wooden_torch.glb";
@@ -67,6 +68,7 @@ export function createTorches(scene, placements) {
       flames.push(flame);
 
       const light = new THREE.PointLight("#ff9a3c", 8, 14, 2);
+      light.layers.enable(CAMADA_ARMA);
       light.position.set(
         basePosition.x,
         basePosition.y + torchHeight * scale + 0.2,

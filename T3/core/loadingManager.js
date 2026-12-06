@@ -11,9 +11,14 @@ const label = document.getElementById("loading-label");
 const button = document.getElementById("myBtn");
 
 const failedUrls = [];
+const loadingPreparations = [];
 let resolveStart;
 // resolve quando o jogador clica em START
 export const startRequested = new Promise((resolve) => { resolveStart = resolve; });
+
+export function prepareBeforeLoadingComplete(callback) {
+  loadingPreparations.push(callback);
+}
 
 // "init" é um item artificial que mantém o manager ocupado enquanto o mundo
 // ainda está sendo montado. Sem ele, onLoad poderia disparar cedo demais, entre
@@ -27,7 +32,8 @@ export function finishInit() {
 const KINDS = {
   glb: "Modelo 3D", gltf: "Modelo 3D",
   wav: "Som", mp3: "Som", ogg: "Som",
-  png: "Textura", jpg: "Textura", jpeg: "Textura"
+  png: "Textura", jpg: "Textura", jpeg: "Textura",
+  exr: "Skysphere"
 };
 
 function describe(url) {
@@ -51,7 +57,7 @@ loadingManager.onError = (url) => {
   console.error(`Falha ao carregar ${url}`);
 };
 
-loadingManager.onLoad = () => {
+function finishLoading() {
   if (fill) fill.style.width = "100%";
   if (percent) percent.textContent = "100%";
   if (label) {
@@ -68,6 +74,20 @@ loadingManager.onLoad = () => {
     button.disabled = false;
     button.textContent = "START";
   }
+}
+
+loadingManager.onLoad = () => {
+  const preparations = loadingPreparations.splice(0);
+  if (preparations.length === 0) {
+    finishLoading();
+    return;
+  }
+
+  if (label) label.textContent = "Preparando a cena...";
+  requestAnimationFrame(() => {
+    for (const prepare of preparations) prepare();
+    finishLoading();
+  });
 };
 
 if (button && screen) {

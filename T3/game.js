@@ -19,14 +19,18 @@ import { aoMudarChaves, alternarTodasAsChaves, aoColetarChave } from "./mechanic
 import { criarMecanicaPortal } from "./mechanics/portalMechanics.js";
 import { createEnemies } from "./mechanics/enemies.js";
 import { createVictorySwirl } from "./world/victorySwirl.js";
-import { finishInit, startRequested } from "./core/loadingManager.js";
+import {
+  finishInit,
+  prepareBeforeLoadingComplete,
+  startRequested
+} from "./core/loadingManager.js";
 import "./core/difficultySelect.js";
 import { initAudio, isSfxEnabled, play, toggleMusic, toggleSfx, unlockAudio } from "./audio/sound.js";
 import { createPlayerHealth } from "./mechanics/playerHealth.js";
 import { createEnemyProjectiles } from "./mechanics/enemyProjectiles.js";
 import { createShield } from "./mechanics/shield.js";
 
-const { scene, renderer, camera, grounds, wallCollisions, playerCollisions, toggleDayNight, updateWater, updateTorches, portal } = createWorld();
+const { scene, renderer, camera, grounds, wallCollisions, playerCollisions, toggleDayNight, updateSky, updateWater, updateTorches, portal } = createWorld();
 
 initAudio(camera);
 
@@ -105,6 +109,12 @@ const enemySystem = createEnemies(scene, wallCollisions, playerCollisions, groun
   onEnemyHit: (enemy) => { play("enemy_hit", { position: enemy.group.position }); hud.hitMarker(false); },
   onEnemyDie: (enemy) => { play("enemy_die", { position: enemy.group.position }); hud.hitMarker(true); }
 });
+prepareBeforeLoadingComplete(() => {
+  enemySystem.setNight(true);
+  renderer.compile(scene, camera);
+  renderer.render(scene, camera);
+  enemySystem.setNight(false);
+});
 const buildModeEnabled = isBuildCameraEnabled();
 arma.visible = !buildModeEnabled;
 hud.setCrosshairVisible(!buildModeEnabled);
@@ -123,7 +133,7 @@ window.addEventListener("keydown", (event) => {
     hud.showCameraMode(false);
     hud.notify("Câmera de volta ao início", { icon: "info" });
   }
-  if (!hasWon && event.code === "KeyH" && !event.repeat) {
+  if (started && !hasWon && event.code === "KeyH" && !event.repeat) {
     const night = toggleDayNight();
     enemySystem.setNight(night);
     hud.setNight(night);
@@ -261,6 +271,7 @@ render();
 function render() {
   clock.update();
   const delta = Math.min(clock.getDelta(), 0.05);
+  updateSky(delta);
   updateWater(delta);
   updateTorches(clock);
 
