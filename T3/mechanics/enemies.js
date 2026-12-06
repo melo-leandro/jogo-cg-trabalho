@@ -5,6 +5,7 @@ import {
   registrarChaveDrop
 } from "./keys.js";
 import { createEnemy, setMeshOpacity, FADE_DURATION, ENEMY_LIGHT_INTENSITY } from "../models/enemy.js";
+import { updateEnemyAI } from "./enemyAI.js";
 
 const enemyDefinitions = [
   //inimigo1
@@ -52,6 +53,19 @@ const enemyDefinitions = [
   }
 ];
 
+const FLASH_COLOR = new THREE.Color("#ff3030");
+
+// brilho vermelho rápido quando o inimigo leva um dardo (on = true) e retorno ao normal
+function setEnemyFlash(enemy, on) {
+  for (const mesh of enemy.fadeMeshes) {
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const material of materials) {
+      material.userData.baseEmissive ??= material.emissive.clone();
+      material.emissive.copy(on ? FLASH_COLOR : material.userData.baseEmissive);
+    }
+  }
+}
+
 const raycaster = new THREE.Raycaster();
 const movement = new THREE.Vector3();
 const nextPosition = new THREE.Vector3();
@@ -85,7 +99,11 @@ function pushPlayerWithEnemy(enemy, previousPosition, nextPosition, camera) {
   }
 }
 
-export function createEnemies(scene, wallCollisions, playerCollisions = null, grounds = []) {
+// hooks (todos opcionais):
+//   isPlayerAlive()                       -> o player está vivo?
+//   onEnemyShoot(enemy, origin, target)   -> o inimigo quer atirar (retorna nada)
+//   onEnemyHit(enemy) / onEnemyDie(enemy) -> para som e efeitos
+export function createEnemies(scene, wallCollisions, playerCollisions = null, grounds = [], hooks = {}) {
   prepararChavesSoltas(scene, enemyDefinitions.map((enemy) => enemy.keyColor));
 
   function damageEnemy(enemy, damage = 1) {
@@ -106,6 +124,11 @@ export function createEnemies(scene, wallCollisions, playerCollisions = null, gr
       }
       enemy.body.userData.ignoreCollision = true;
       registrarChaveDrop(enemy.group.position, enemy.keyColor);
+      hooks.onEnemyDie?.(enemy);
+    } else {
+      enemy.flashTime = 0.12;
+      setEnemyFlash(enemy, true);
+      hooks.onEnemyHit?.(enemy);
     }
     return true;
   }
@@ -196,7 +219,19 @@ export function createEnemies(scene, wallCollisions, playerCollisions = null, gr
 
       if (!enemy.alive) continue;
       enemy.healthBar.lookAt(camera.position);
+      if (enemy.flashTime > 0) {
+        enemy.flashTime -= delta;
+        if (enemy.flashTime <= 0) setEnemyFlash(enemy, false);
+      }
       if (!active) continue;
+
+      // alerta: vira para o player e atira; enquanto estiver alerta, não patrulha
+      const alerted = updateEnemyAI(
+        enemy, delta, camera, wallCollisions,
+        (shooter, origin, target) => hooks.onEnemyShoot?.(shooter, origin, target),
+        hooks.isPlayerAlive?.() ?? true
+      );
+      if (alerted) continue;
 
       const direction = enemy.axis === "x"
         ? new THREE.Vector3(enemy.direction, 0, 0)
