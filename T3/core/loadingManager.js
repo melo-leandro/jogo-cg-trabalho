@@ -57,13 +57,17 @@ loadingManager.onError = (url) => {
   console.error(`Falha ao carregar ${url}`);
 };
 
-function finishLoading() {
+function finishLoading(preparationFailed = false) {
   if (fill) fill.style.width = "100%";
   if (percent) percent.textContent = "100%";
   if (label) {
-    label.textContent = failedUrls.length > 0
-      ? `Pronto, com ${failedUrls.length} arquivo(s) ausente(s)`
-      : "Tudo carregado";
+    if (preparationFailed) {
+      label.textContent = "Falha ao preparar a cena; consulte o console";
+    } else {
+      label.textContent = failedUrls.length > 0
+        ? `Pronto, com ${failedUrls.length} arquivo(s) ausente(s)`
+        : "Tudo carregado";
+    }
   }
   if (screen) {
     screen.style.setProperty("--speed1", "0s");
@@ -85,8 +89,18 @@ loadingManager.onLoad = () => {
 
   if (label) label.textContent = "Preparando a cena...";
   requestAnimationFrame(() => {
-    for (const prepare of preparations) prepare();
-    finishLoading();
+    requestAnimationFrame(() => {
+      let preparationFailed = false;
+      for (const prepare of preparations) {
+        try {
+          prepare();
+        } catch (error) {
+          preparationFailed = true;
+          console.error("Falha ao preparar a cena", error);
+        }
+      }
+      finishLoading(preparationFailed);
+    });
   });
 };
 

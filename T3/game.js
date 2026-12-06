@@ -111,9 +111,12 @@ const enemySystem = createEnemies(scene, wallCollisions, playerCollisions, groun
 });
 prepareBeforeLoadingComplete(() => {
   enemySystem.setNight(true);
-  renderer.compile(scene, camera);
-  renderer.render(scene, camera);
-  enemySystem.setNight(false);
+  try {
+    renderer.compile(scene, camera);
+    renderer.render(scene, camera);
+  } finally {
+    enemySystem.setNight(false);
+  }
 });
 const buildModeEnabled = isBuildCameraEnabled();
 arma.visible = !buildModeEnabled;
