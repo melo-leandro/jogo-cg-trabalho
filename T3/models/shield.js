@@ -2,12 +2,12 @@ import * as THREE from "three";
 import { FBXLoader } from "../build/jsm/loaders/FBXLoader.js";
 import { loadingManager } from "../core/loadingManager.js";
 import { CAMADA_ARMA } from "./gun.js";
+import { loadTexture, woodMap } from "./materials.js";
 
-// Textura de madeira carregada pelo loadingManager (aparece na loading screen).
-const woodTexture = new THREE.TextureLoader(loadingManager).load("./assets/textures/wood.png");
-woodTexture.colorSpace = THREE.SRGBColorSpace;
-woodTexture.wrapS = woodTexture.wrapT = THREE.RepeatWrapping;
+const woodTexture = woodMap.clone();
 woodTexture.repeat.set(1.1, 1.1);
+const lionheartWood = loadTexture("lionheart-wood.jpg");
+lionheartWood.wrapS = lionheartWood.wrapT = THREE.ClampToEdgeWrapping;
 
 const materials = {
   wood: new THREE.MeshStandardMaterial({ map: woodTexture, roughness: 0.85, metalness: 0 }),
@@ -113,6 +113,11 @@ function prepareAsset(model) {
     if (object.isMesh) {
       object.castShadow = false;
       object.receiveShadow = false;
+      const meshMaterials = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of meshMaterials) {
+        // O atlas mantém o brasão e as UVs do Lionheart e dá veios à tábua vista pelo jogador.
+        if (material.map) material.map = lionheartWood;
+      }
     }
   });
   return pivot;

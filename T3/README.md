@@ -23,3 +23,5 @@ C câmera orbital, B modo construção, R reiniciar.
 
 ## Regenerar os sons
     python3 tools/generate_sounds.py   # requer numpy
+
+O som de abertura da porta usa [Door - Creak.wav, de JarredGibb](https://freesound.org/people/JarredGibb/sounds/219499/), sob licença CC0.

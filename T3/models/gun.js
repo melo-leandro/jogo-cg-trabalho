@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { setDefaultMaterial } from "../libs/util/util.js";
 import { criarDardo, RAIO_DARDO } from "./bolt.js";
+import { ironMaterial, timberMaterial, woodMap } from "./materials.js";
 
 export const ESCALA_ARMA = 2.5;
 
@@ -21,13 +22,21 @@ const RAIO_CORDA = 0.0028;
 const Y_CORDA = 0.006;
 const Z_CORDA_ARMADA = -0.006;
 
+const madeiraEscura = timberMaterial.clone();
+madeiraEscura.color.set("#674128");
+const madeiraArco = woodMap.clone();
+madeiraArco.center.set(0.5, 0.5);
+madeiraArco.rotation = Math.PI / 2;
+const ferroEscuro = ironMaterial.clone();
+ferroEscuro.color.set("#9aa9bd");
+
 const materiais = {
-    madeira: setDefaultMaterial("#6e4527"),
-    madeiraEscura: setDefaultMaterial("#4a2d18"),
+    madeira: timberMaterial,
+    madeiraEscura,
     osso: setDefaultMaterial("#e4d8bc"),
-    ferro: setDefaultMaterial("#555a61"),
-    ferroEscuro: setDefaultMaterial("#2f3236"),
-    arco: setDefaultMaterial("#3b2a20"),
+    ferro: ironMaterial,
+    ferroEscuro,
+    arco: new THREE.MeshStandardMaterial({ map: madeiraArco, color: "#79523a", roughness: 0.78 }),
     corda: setDefaultMaterial("#d9caa0"),
     amarracao: setDefaultMaterial("#7a6345")
 };

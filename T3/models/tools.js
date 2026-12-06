@@ -1,12 +1,25 @@
 import * as THREE from 'three';
 import { setDefaultMaterial } from "../libs/util/util.js";
+import { CSG } from "../libs/other/CSGMesh.js";
 
 // variável usada para resolver o z-fighting
 // quando duas estruturas estão com exatamente a mesma posição
 // elas ficam meio que se alternando, ficando bem estranho
 // esse offset resolve
 export const ZF = 0.02;
-export const stoneMaterial = new THREE.MeshLambertMaterial({ color: "#858071" });
+
+export function unirSolidos(malhas, material) {
+    const solidos = malhas.map(malha => {
+        malha.updateMatrix();
+        return CSG.fromMesh(malha);
+    });
+    const visual = CSG.toMesh(solidos.reduce((uniao, solido) => uniao.union(solido)), new THREE.Matrix4(), material);
+    // Os raios continuam usando as peças originais, com suas caixas delimitadoras menores.
+    for (const malha of malhas) malha.visible = false;
+    visual.userData.ignoreCollision = true;
+    visual.raycast = () => {};
+    return visual;
+}
 
 export function wall(x, y, z, width, height, depth, rotationY, group, material = null, geometry = null) {
     validateGeometry(geometry, [width, height, depth]);

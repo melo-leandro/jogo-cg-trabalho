@@ -1,13 +1,14 @@
 import * as THREE from 'three';
-import {setDefaultMaterial, degreesToRadians} from "../libs/util/util.js";
-import { ZF, wall, floor, ramp } from "./tools.js";
+import { degreesToRadians } from "../libs/util/util.js";
+import { interiorFloorMaterials, interiorWallMaterial, pavingMaterial, plasterMaterial, timberMaterial, tileSurfaces } from "./materials.js";
+import { ZF, wall, floor, ramp, unirSolidos } from "./tools.js";
 import { createSingleDoor } from "./doors.js";
 
 let tallHouse = new THREE.Group();
 
-const wallMaterial = setDefaultMaterial("wheat");
-const floorMaterial = setDefaultMaterial("slategray");
-const woodMaterial = setDefaultMaterial("saddlebrown");
+const wallMaterial = interiorWallMaterial;
+const floorMaterial = interiorFloorMaterials;
+const woodMaterial = timberMaterial;
 
 const sideWallGeometry = new THREE.BoxGeometry(1, 18, 20);
 const frontWallGeometry = new THREE.BoxGeometry(1, 18, 6);
@@ -38,14 +39,14 @@ wall(155, 16, 15, 1, 4, 4, degreesToRadians(166), tallHouse, wallMaterial);
 
 floor(164.17, 0.25, 17.5, 20 - 5 * ZF, 0.5 - 5 * ZF, 16 - 5 * ZF, degreesToRadians(166), tallHouse, floorMaterial); // chao
 floor(162.25, 8.75, 17.01, 17, 0.5, 17, degreesToRadians(166), tallHouse, floorMaterial); // primeiro andar
-floor(164.17, 18.25, 17.5, 21, 0.5, 17, degreesToRadians(166), tallHouse, floorMaterial); // telhado
+floor(164.17, 18.25, 17.5, 21, 0.5, 17, degreesToRadians(166), tallHouse, pavingMaterial); // telhado
 
 // RAMPAS/ESCADAS
 
 ramp(161.528, 0.5, 21.95, 8, 4.249, 2.5, degreesToRadians(346), "saddlebrown", tallHouse, woodMaterial, 16); // primeira rampa
 floor(170.2, 2.5, 25.4, null, null, null, degreesToRadians(76), tallHouse, woodMaterial, insideRampGeometry); // bloco entre as rampas
 ramp(169.28, 4.75, 23.91, 9.71, 4.25, 2.5, degreesToRadians(76), "saddlebrown", tallHouse, woodMaterial, 16); // segunda rampa
-floor(173.14, 6.75, 13.58, null, null, null, degreesToRadians(166), tallHouse, woodMaterial, insideRampGeometry); // bloco no fim da escada
+floor(173.14, 6.75 - ZF, 13.58, null, null, null, degreesToRadians(166), tallHouse, woodMaterial, insideRampGeometry); // bloco no fim da escada
 
 wall(170.01, 2.5, 21.44, null, null, null, degreesToRadians(166), tallHouse, woodMaterial, thinWallGeometry); // parede fina da direita
 wall(171.72, 2.5, 14.55, null, null, null, degreesToRadians(166), tallHouse, woodMaterial, thinWallGeometry); // parede fina da esquerda
@@ -58,13 +59,17 @@ tallHouseDoor.rotation.y = degreesToRadians(166);
 tallHouse.add(tallHouseDoor);
 
 tallHouse.scale.setScalar(2);
+tileSurfaces(tallHouse, 3.5, wallMaterial, floorMaterial, pavingMaterial, woodMaterial);
+const paredes = tallHouse.children.filter(objeto => objeto.material === wallMaterial);
+tallHouse.add(unirSolidos(paredes, wallMaterial));
 
 export { tallHouse, tallHouseDoors };
 
 
 // https://www.youtube.com/watch?v=dQw4w9WgXcQ
 let coolGeometry = new THREE.TorusKnotGeometry(0.5, 0.1, 128, 8, 2, 5);
-let coolMaterial = setDefaultMaterial("lawngreen");
+let coolMaterial = plasterMaterial.clone();
+coolMaterial.color.set("lawngreen");
 let easterEgg = new THREE.Mesh(coolGeometry, coolMaterial);
 easterEgg.position.set(173.2, 2, 13.5);
 tallHouse.add(easterEgg);

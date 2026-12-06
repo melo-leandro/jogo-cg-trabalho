@@ -1,13 +1,14 @@
 import * as THREE from 'three';
-import { setDefaultMaterial } from "../libs/util/util.js";
+import { ironMaterial, timberMaterial, tileUVs } from "./materials.js";
 
 const frontDoor = new THREE.Group();
-const doorMaterial = setDefaultMaterial("saddlebrown");
-const handleMaterial = setDefaultMaterial("#404040");
+const doorMaterial = timberMaterial.clone();
+doorMaterial.color.set("#986b43");
 const handleGeometry = new THREE.TorusGeometry(0.18, 0.04, 8, 16, Math.PI);
+const FOLGA_PORTA = 0.005;
 
 function addHandle(door, x, y, z, side) {
-    const handle = new THREE.Mesh(handleGeometry, handleMaterial);
+    const handle = new THREE.Mesh(handleGeometry, ironMaterial);
     handle.userData.ignoreCollision = true;
     handle.position.set(x, y, z);
     handle.rotation.z = -side * Math.PI / 2;
@@ -15,19 +16,20 @@ function addHandle(door, x, y, z, side) {
 }
 
 export function createDoubleDoor(width, height, handleSide) {
-    const leafWidth = width / 2 - 0.005;
-    const leafGeometry = new THREE.BoxGeometry(0.1, height, leafWidth);
+    const leafWidth = width / 2 - 2 * FOLGA_PORTA;
+    const leafHeight = height - 2 * FOLGA_PORTA;
+    const leafGeometry = tileUVs(new THREE.BoxGeometry(0.1, leafHeight, leafWidth), 2.4);
     leafGeometry.translate(0, height / 2, leafWidth / 2);
 
     const rightDoor = new THREE.Mesh(leafGeometry, doorMaterial);
     rightDoor.userData.dynamicCollider = true;
-    rightDoor.position.z = -width / 2;
+    rightDoor.position.z = -width / 2 + FOLGA_PORTA;
     addHandle(rightDoor, handleSide * 0.05, height / 2, leafWidth - 0.3, handleSide);
     addHandle(rightDoor, -handleSide * 0.05, height / 2, leafWidth - 0.3, -handleSide);
 
     const leftDoor = rightDoor.clone();
     leftDoor.scale.z = -1;
-    leftDoor.position.z = width / 2;
+    leftDoor.position.z = width / 2 - FOLGA_PORTA;
 
     const group = new THREE.Group();
     group.add(leftDoor, rightDoor);
@@ -42,7 +44,7 @@ export function createDoubleDoor(width, height, handleSide) {
 }
 
 export function createSingleDoor(width, height, handleSide) {
-    const doorGeometry = new THREE.BoxGeometry(0.1, height, width);
+    const doorGeometry = tileUVs(new THREE.BoxGeometry(0.1, height, width), 2.4);
     doorGeometry.translate(0, height / 2, width / 2);
 
     const door = new THREE.Mesh(doorGeometry, doorMaterial);
@@ -71,18 +73,20 @@ const doorGeometry = new THREE.ExtrudeGeometry(doorShape, {
     depth: 0.1,
     bevelEnabled: false
 });
-doorGeometry.translate(-1.5, 0, -0.1);
+doorGeometry.translate(-1.5, FOLGA_PORTA, -0.1);
 doorGeometry.rotateY(Math.PI / 2);
+doorGeometry.scale(1, 1, (1.5 - 2 * FOLGA_PORTA) / 1.5);
+tileUVs(doorGeometry, 2.4);
 
 const rightDoor = new THREE.Mesh(doorGeometry, doorMaterial);
 rightDoor.userData.dynamicCollider = true;
-rightDoor.position.set(71.6, 0, -1.5);
+rightDoor.position.set(71.6 + FOLGA_PORTA, 0, -1.5 + FOLGA_PORTA);
 addHandle(rightDoor, -0.1, 1.5, 1.2, -1);
 addHandle(rightDoor, 0, 1.5, 1.2, 1);
 
 const leftDoor = rightDoor.clone();
 leftDoor.scale.z = -1;
-leftDoor.position.z = 1.5;
+leftDoor.position.z = 1.5 - FOLGA_PORTA;
 
 frontDoor.add(leftDoor, rightDoor);
 

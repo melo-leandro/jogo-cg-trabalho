@@ -1,13 +1,22 @@
 import * as THREE from 'three';
-import {degreesToRadians, setDefaultMaterial} from "../libs/util/util.js";
-import { floor, ramp, wall, ZF, stoneMaterial } from "./tools.js";
+import { degreesToRadians } from "../libs/util/util.js";
+import { floor, ramp, unirSolidos, wall, ZF } from "./tools.js";
+import { foundationMaterial, loadTexture, stoneMaterial, tileSurfaces, tileUVs } from "./materials.js";
 import { castleDoors, frontDoor } from "./doors.js";
 import { CSG } from "../libs/other/CSGMesh.js";
 
 let castelo = new THREE.Group();
-let material = setDefaultMaterial("#65645D");
+const frontMasonry = new THREE.Group();
+const eastMasonry = new THREE.Group();
+const westMasonry = new THREE.Group();
+const rearMasonry = new THREE.Group();
+const STONE_TILE_SIZE = 2.8;
+const material = stoneMaterial.clone();
+material.color.set("#e4dbcc");
 material.side = THREE.DoubleSide;
-const slitBorderMaterial = new THREE.MeshLambertMaterial({ color: "#55544e", side: THREE.DoubleSide });
+const slitBorderMaterial = stoneMaterial.clone();
+slitBorderMaterial.color.set("#a49a89");
+slitBorderMaterial.side = THREE.DoubleSide;
 
 // FUNDAÇÃO
 
@@ -22,14 +31,16 @@ function createCastleFoundation() {
         [71.5, -6, 11 / 3, 26 / 3], [71.5, 6, 11 / 3, 26 / 3],
         [70.5, -4.5, 17 / 3, 14 / 3], [70.5, 4.5, 17 / 3, 14 / 3]
     ]) {
-        wall(x, -0.75 - ZF / 3, z, width, 1.5, depth, 0, foundation, stoneMaterial);
+        wall(x, -0.75 - ZF / 3, z, width, 1.5, depth, 0, foundation, foundationMaterial);
     }
     const towerBaseGeometry = new THREE.CylinderGeometry(14.5 / 3, 14.5 / 3, 1.5, 32);
     for (const [x, z] of [[72, -20], [72, 20], [119, -20], [119, 20]]) {
-        const base = new THREE.Mesh(towerBaseGeometry, stoneMaterial);
+        const base = new THREE.Mesh(towerBaseGeometry, foundationMaterial);
         base.position.set(x, -0.75 - ZF / 3, z);
         foundation.add(base);
     }
+    tileSurfaces(foundation, STONE_TILE_SIZE, foundationMaterial);
+    foundation.add(unirSolidos(foundation.children, foundationMaterial));
     return foundation;
 }
 
@@ -39,7 +50,8 @@ castelo.add(foundation);
 // TORRES
 
 function createTowerShell(geometry, interiorGeometry) {
-    const solid = CSG.fromGeometry(geometry).subtract(CSG.fromGeometry(interiorGeometry));
+    const solid = CSG.fromGeometry(tileUVs(geometry, STONE_TILE_SIZE))
+        .subtract(CSG.fromGeometry(tileUVs(interiorGeometry, STONE_TILE_SIZE)));
     geometry.dispose();
     interiorGeometry.dispose();
     return solid;
@@ -54,17 +66,42 @@ function cutTowerPassages(solid, passageCutters) {
     return solid;
 }
 
-function addArrowSlits(solid, positions) {
-    const shape = new THREE.Shape();
-    shape.moveTo(-0.15, -1.2);
-    shape.lineTo(0.15, -1.2);
-    shape.lineTo(0.15, 1.05);
-    shape.absarc(0, 1.05, 0.15, 0, Math.PI, false);
-    shape.closePath();
-    const slitGeometry = new THREE.ExtrudeGeometry(shape, {
-        depth: 2.2, bevelEnabled: false, curveSegments: 6
+const arrowSlitShape = new THREE.Shape();
+arrowSlitShape.moveTo(-0.15, -1.2);
+arrowSlitShape.lineTo(0.15, -1.2);
+arrowSlitShape.lineTo(0.15, 1.05);
+arrowSlitShape.absarc(0, 1.05, 0.15, 0, Math.PI, false);
+arrowSlitShape.closePath();
+
+function arrowSlitGeometry(depth) {
+    const geometry = new THREE.ExtrudeGeometry(arrowSlitShape, {
+        depth, bevelEnabled: false, curveSegments: 6
     });
-    slitGeometry.translate(0, 0, -1.1);
+    geometry.translate(0, 0, -depth / 2);
+    return tileUVs(geometry, STONE_TILE_SIZE);
+}
+
+function arrowSlitBorderGeometry(offset) {
+    const points = arrowSlitShape.getPoints(6);
+    const borderShape = new THREE.Shape(points.map(point => new THREE.Vector2(point.x * 1.5, point.y * 1.06)));
+    borderShape.holes.push(new THREE.Path(points));
+    return tileUVs(new THREE.ShapeGeometry(borderShape).translate(0, 0, offset), STONE_TILE_SIZE);
+}
+
+function addArrowSlitBorders(group, positions, offset) {
+    const geometry = arrowSlitBorderGeometry(offset);
+    for (const [x, y, z, angle] of positions) {
+        const border = new THREE.Mesh(geometry, slitBorderMaterial);
+        border.name = 'slitBorder';
+        border.position.set(x, y, z);
+        border.rotation.y = angle;
+        border.userData.ignoreCollision = true;
+        group.add(border);
+    }
+}
+
+function addArrowSlits(solid, positions) {
+    const slitGeometry = arrowSlitGeometry(2.2);
     const cutter = new THREE.Mesh(slitGeometry, material);
     for (const [x, y, z, angle] of positions) {
         cutter.position.set(x, y, z);
@@ -78,20 +115,7 @@ function addArrowSlits(solid, positions) {
     playerCollider.userData.playerCollider = true;
     const result = CSG.toMesh(solid, new THREE.Matrix4(), material);
     result.add(playerCollider);
-    const borderShape = new THREE.Shape(shape.getPoints(6).map(point =>
-        new THREE.Vector2(point.x * 1.5, point.y * 1.06)
-    ));
-    borderShape.holes.push(new THREE.Path(shape.getPoints(6)));
-    const borderGeometry = new THREE.ShapeGeometry(borderShape);
-    borderGeometry.translate(0, 0, 0.52);
-    for (const [x, y, z, angle] of positions) {
-        const border = new THREE.Mesh(borderGeometry, slitBorderMaterial);
-        border.name = 'slitBorder';
-        border.position.set(x, y, z);
-        border.rotation.y = angle;
-        border.userData.ignoreCollision = true;
-        result.add(border);
-    }
+    addArrowSlitBorders(result, positions, 0.52);
     slitGeometry.dispose();
     return result;
 }
@@ -112,6 +136,7 @@ function cylinderTower(x, z, slits) {
         depth: 6, bevelEnabled: false, curveSegments: 6
     }));
     verticalPassage.geometry.translate(0, 0, -3);
+    tileUVs(verticalPassage.geometry, STONE_TILE_SIZE);
     verticalPassage.position.set(inwardX * 2, height - 9, inwardZ * 3);
     const horizontalPassage = new THREE.Mesh(verticalPassage.geometry.clone());
     horizontalPassage.rotation.y = Math.PI / 2;
@@ -121,7 +146,7 @@ function cylinderTower(x, z, slits) {
         return [Math.sin(angle) * 4, height - 9, Math.cos(angle) * 4, angle];
     });
     const shell = createTowerShell(
-        new THREE.CylinderGeometry(4.5, 4.5, 18),
+        new THREE.CylinderGeometry(4.5, 4.5, 18 + ZF).translate(0, -ZF / 2, 0),
         new THREE.CylinderGeometry(3.5, 3.5, 16)
     );
     const frameShell = createTowerShell(
@@ -242,7 +267,7 @@ let frontWallsGeometry = new THREE.BoxGeometry(2, 12, 16);
 function frontWall(x, z) {
     let frontWall = new THREE.Mesh(frontWallsGeometry, material);
     frontWall.position.set(x, 6, z);
-    castelo.add(frontWall);
+    frontMasonry.add(frontWall);
 }
 
 frontWall(72, 10);
@@ -251,42 +276,41 @@ frontWall(72, -10);
 let northWallGeometry = new THREE.BoxGeometry(2, 12, 40);
 let northWall = new THREE.Mesh(northWallGeometry, material);
 northWall.position.set(119, 6, 0)
-castelo.add(northWall);
+rearMasonry.add(northWall);
 
 // -> LADO DIREITO
 let eastWallsGeometry = new THREE.BoxGeometry(40, 12, 2);
 
 let eastWall = new THREE.Mesh(eastWallsGeometry, material);
 eastWall.position.set(95.5, 6, 20)
-castelo.add(eastWall);
+eastMasonry.add(eastWall);
 
 // -> LADO ESQUERDO (considerando curva em L) 
-let westWalls = new THREE.Group();
 let firstWestWallGeometry = new THREE.BoxGeometry(4, 12, 2);
 let firstwestWall = new THREE.Mesh(firstWestWallGeometry, material);
 firstwestWall.position.set(78, 6, -20)
-westWalls.add(firstwestWall);
+westMasonry.add(firstwestWall);
 
 let secondWestWallGeometry = new THREE.BoxGeometry(4, 12, 2);
 let secondWestWall = new THREE.Mesh(secondWestWallGeometry, material);
 secondWestWall.position.set(81, 6, -21);
 secondWestWall.rotation.y = Math.PI/2;
-westWalls.add(secondWestWall);
+westMasonry.add(secondWestWall);
 
 let thirdWestWallGeometry = new THREE.BoxGeometry(10, 12, 2);
 let thirdWestWall = new THREE.Mesh(thirdWestWallGeometry, material);
 thirdWestWall.position.set(86, 6, -22);
-westWalls.add(thirdWestWall);
+westMasonry.add(thirdWestWall);
 
 let fourthWestWallGeometry = new THREE.BoxGeometry(24, 12, 2);
 let fourthWestWall = new THREE.Mesh(fourthWestWallGeometry, material);
 fourthWestWall.position.set(104, 6, -20);
-westWalls.add(fourthWestWall);
+westMasonry.add(fourthWestWall);
 
 const blockShape = new THREE.BoxGeometry(2, 2.5, 0.7);
 const towerBlockShape = new THREE.BoxGeometry(1, 1.8, 0.7);
 
-function addTopBlocks(centerX, centerZ, length, axis, height, blockLength = 2, shape = blockShape, gap = 1.5) {
+function addTopBlocks(group, centerX, centerZ, length, axis, height, blockLength = 2, shape = blockShape, gap = 1.5) {
     const spacing = blockLength + gap;
     const count = Math.floor((length + gap) / spacing);
     const alongX = axis === 'x';
@@ -294,52 +318,52 @@ function addTopBlocks(centerX, centerZ, length, axis, height, blockLength = 2, s
         const offset = (index - (count - 1) / 2) * spacing;
         wall(
             centerX + (alongX ? offset : 0), height, centerZ + (alongX ? 0 : offset),
-            null, null, null, alongX ? 0 : Math.PI / 2, castelo, material, shape
+            null, null, null, alongX ? 0 : Math.PI / 2, group, material, shape
         );
     }
 }
 
 // blocos dos muros
-addTopBlocks(71, 10, 16, 'z', 12.25);   // frente
-addTopBlocks(71, -10, 16, 'z', 12.25);  // frente
-addTopBlocks(120, 0, 40, 'z', 12.25);   // fundo
-addTopBlocks(95.5, 21, 40, 'x', 12.25); // direita
-addTopBlocks(104, -21, 24, 'x', 12.25); // esquerda (trecho longo)
-addTopBlocks(86, -23, 10, 'x', 12.25);  // esquerda (trecho curto)
-addTopBlocks(78, -21, 4, 'x', 12.25);   // esquerda (base do L)
-addTopBlocks(80.25, -22, 4, 'z', 12.25); // esquerda (curva do L)
+addTopBlocks(frontMasonry, 71, 10, 16, 'z', 12.25);   // frente
+addTopBlocks(frontMasonry, 71, -10, 16, 'z', 12.25);  // frente
+addTopBlocks(rearMasonry, 120, 0, 40, 'z', 12.25);   // fundo
+addTopBlocks(eastMasonry, 95.5, 21, 40, 'x', 12.25); // direita
+addTopBlocks(westMasonry, 104, -21, 24, 'x', 12.25); // esquerda (trecho longo)
+addTopBlocks(westMasonry, 86, -23, 10, 'x', 12.25);  // esquerda (trecho curto)
+addTopBlocks(westMasonry, 78, -21, 4, 'x', 12.25);   // esquerda (base do L)
+addTopBlocks(westMasonry, 80.25, -22, 4, 'z', 12.25); // esquerda (curva do L)
 
 // blocos do bloco frontal
-addTopBlocks(71.5, 9.65, 3, 'x', 17.9, 1, towerBlockShape, 0.6); // lado externo
-addTopBlocks(70.35, 8.25, 3.5, 'z', 17.9, 1, towerBlockShape, 0.6); // frente do retângulo
-addTopBlocks(69, 6.15, 2, 'x', 17.9, 1, towerBlockShape, 0.6); // degrau quadrado/retângulo
-addTopBlocks(68.35, 4.5, 4, 'z', 17.9, 1, towerBlockShape, 0.6); // frente do quadrado
-addTopBlocks(69.5, 2.85, 3, 'x', 17.9, 1, towerBlockShape, 0.6); // degrau quadrado/entrada
-addTopBlocks(72.65, 7, 6, 'z', 17.9, 1, towerBlockShape, 0.6); // ombro traseiro
-addTopBlocks(76, 3.65, 6, 'x', 17.9, 1, towerBlockShape, 0.6); // lateral da entrada
-addTopBlocks(71.5, -9.65, 3, 'x', 17.9, 1, towerBlockShape, 0.6);
-addTopBlocks(70.35, -8.25, 3.5, 'z', 17.9, 1, towerBlockShape, 0.6);
-addTopBlocks(69, -6.15, 2, 'x', 17.9, 1, towerBlockShape, 0.6);
-addTopBlocks(68.35, -4.5, 4, 'z', 17.9, 1, towerBlockShape, 0.6);
-addTopBlocks(69.5, -2.85, 3, 'x', 17.9, 1, towerBlockShape, 0.6);
-addTopBlocks(72.65, -7, 6, 'z', 17.9, 1, towerBlockShape, 0.6);
-addTopBlocks(76, -3.65, 6, 'x', 17.9, 1, towerBlockShape, 0.6);
-addTopBlocks(71.35, 0, 4, 'z', 17.9, 1, towerBlockShape, 0.6); // frente da entrada (centro)
-addTopBlocks(78.65, 0, 8, 'z', 17.9, 1, towerBlockShape, 0.6); // fundo da entrada (centro)
+addTopBlocks(frontMasonry, 71.5, 9.65, 3, 'x', 17.9, 1, towerBlockShape, 0.6); // lado externo
+addTopBlocks(frontMasonry, 70.35, 8.25, 3.5, 'z', 17.9, 1, towerBlockShape, 0.6); // frente do retângulo
+addTopBlocks(frontMasonry, 69, 6.15, 2, 'x', 17.9, 1, towerBlockShape, 0.6); // degrau quadrado/retângulo
+addTopBlocks(frontMasonry, 68.35, 4.5, 4, 'z', 17.9, 1, towerBlockShape, 0.6); // frente do quadrado
+addTopBlocks(frontMasonry, 69.5, 2.85, 3, 'x', 17.9, 1, towerBlockShape, 0.6); // degrau quadrado/entrada
+addTopBlocks(frontMasonry, 72.65, 7, 6, 'z', 17.9, 1, towerBlockShape, 0.6); // ombro traseiro
+addTopBlocks(frontMasonry, 76, 3.65, 6, 'x', 17.9, 1, towerBlockShape, 0.6); // lateral da entrada
+addTopBlocks(frontMasonry, 71.5, -9.65, 3, 'x', 17.9, 1, towerBlockShape, 0.6);
+addTopBlocks(frontMasonry, 70.35, -8.25, 3.5, 'z', 17.9, 1, towerBlockShape, 0.6);
+addTopBlocks(frontMasonry, 69, -6.15, 2, 'x', 17.9, 1, towerBlockShape, 0.6);
+addTopBlocks(frontMasonry, 68.35, -4.5, 4, 'z', 17.9, 1, towerBlockShape, 0.6);
+addTopBlocks(frontMasonry, 69.5, -2.85, 3, 'x', 17.9, 1, towerBlockShape, 0.6);
+addTopBlocks(frontMasonry, 72.65, -7, 6, 'z', 17.9, 1, towerBlockShape, 0.6);
+addTopBlocks(frontMasonry, 76, -3.65, 6, 'x', 17.9, 1, towerBlockShape, 0.6);
+addTopBlocks(frontMasonry, 71.35, 0, 4, 'z', 17.9, 1, towerBlockShape, 0.6); // frente da entrada (centro)
+addTopBlocks(frontMasonry, 78.65, 0, 8, 'z', 17.9, 1, towerBlockShape, 0.6); // fundo da entrada (centro)
 
 // blocos no topo das torres quadradas
-addTopBlocks(95, -23.65, 8, 'x', 17.9, 1, towerBlockShape);
-addTopBlocks(95, -19.35, 8, 'x', 17.9, 1, towerBlockShape);
-addTopBlocks(91.35, -21.5, 5, 'z', 17.9, 1, towerBlockShape);
-addTopBlocks(98.65, -21.5, 5, 'z', 17.9, 1, towerBlockShape);
-addTopBlocks(95, 19.35, 8, 'x', 17.9, 1, towerBlockShape);
-addTopBlocks(95, 23.65, 8, 'x', 17.9, 1, towerBlockShape);
-addTopBlocks(91.35, 21.5, 5, 'z', 17.9, 1, towerBlockShape);
-addTopBlocks(98.65, 21.5, 5, 'z', 17.9, 1, towerBlockShape);
-addTopBlocks(120.5, -3.65, 5, 'x', 17.9, 1, towerBlockShape);
-addTopBlocks(120.5, 3.65, 5, 'x', 17.9, 1, towerBlockShape);
-addTopBlocks(118.35, 0, 8, 'z', 17.9, 1, towerBlockShape);
-addTopBlocks(122.65, 0, 8, 'z', 17.9, 1, towerBlockShape);
+addTopBlocks(westMasonry, 95, -23.65, 8, 'x', 17.9, 1, towerBlockShape);
+addTopBlocks(westMasonry, 95, -19.35, 8, 'x', 17.9, 1, towerBlockShape);
+addTopBlocks(westMasonry, 91.35, -21.5, 5, 'z', 17.9, 1, towerBlockShape);
+addTopBlocks(westMasonry, 98.65, -21.5, 5, 'z', 17.9, 1, towerBlockShape);
+addTopBlocks(eastMasonry, 95, 19.35, 8, 'x', 17.9, 1, towerBlockShape);
+addTopBlocks(eastMasonry, 95, 23.65, 8, 'x', 17.9, 1, towerBlockShape);
+addTopBlocks(eastMasonry, 91.35, 21.5, 5, 'z', 17.9, 1, towerBlockShape);
+addTopBlocks(eastMasonry, 98.65, 21.5, 5, 'z', 17.9, 1, towerBlockShape);
+addTopBlocks(rearMasonry, 120.5, -3.65, 5, 'x', 17.9, 1, towerBlockShape);
+addTopBlocks(rearMasonry, 120.5, 3.65, 5, 'x', 17.9, 1, towerBlockShape);
+addTopBlocks(rearMasonry, 118.35, 0, 8, 'z', 17.9, 1, towerBlockShape);
+addTopBlocks(rearMasonry, 122.65, 0, 8, 'z', 17.9, 1, towerBlockShape);
 
 // -> PASSARELA
 
@@ -347,8 +371,12 @@ const frontPlatformGeometry = new THREE.BoxGeometry(2 + 2 * ZF, 0.5, 12 + 2 * ZF
 const entrancePlatformGeometry = new THREE.BoxGeometry(6.5 + 2 * ZF, 0.5, 2.5 + 2 * ZF);
 const pillarGeometry = new THREE.BoxGeometry(1, 12 - 2 * ZF, 1);
 const elevatedPillarGeometry = new THREE.BoxGeometry(1, 13 - 2 * ZF, 1);
-const pillarMaterial = setDefaultMaterial("#7d7c74"); // um pouco mais claro que o muro
-pillarMaterial.side = THREE.DoubleSide;
+const walkwayMaterial = new THREE.MeshStandardMaterial({
+    map: loadTexture("intertravado.jpg"), color: "#c8bfae", roughness: 0.96, side: THREE.DoubleSide
+});
+const pillarMaterial = new THREE.MeshStandardMaterial({
+    map: loadTexture("granite.png"), color: "#bcb7ad", roughness: 0.92, side: THREE.DoubleSide
+});
 
 // em cima da rampa de acesso (formato em U)
 floor(104, 11.75, -53 / 3, 8 / 3, 0.5, 8 / 3, 0, castelo, material);
@@ -417,9 +445,7 @@ wall(117, 6, -7.92, null, null, null, 0, castelo, pillarMaterial, pillarGeometry
 wall(117, 6.5, 4.5, null, null, null, 0, castelo, pillarMaterial, elevatedPillarGeometry);
 
 // sobe do teto da casa ate a passarela elevada do castelo
-ramp(110, 37 / 3, 15, 2, 2 / 3, 2, degreesToRadians(-90), "slategray", castelo, material, 2);
-
-castelo.add(westWalls);
+ramp(110, 37 / 3, 15, 2, 2 / 3, 2, degreesToRadians(-90), "slategray", castelo, walkwayMaterial, 2);
 
 // TORRES FRONTAIS
 
@@ -429,13 +455,13 @@ let frontTowerSquareGeometry = new THREE.BoxGeometry(5, 18, 4);
 function createFrontTower(x, z) {
     let frontTowerRectangle = new THREE.Mesh(frontTowerRectangleGeometry, material);
     frontTowerRectangle.position.set(x, 9, z)
-    castelo.add(frontTowerRectangle);
+    frontMasonry.add(frontTowerRectangle);
 }
 
 function createFrontTowerSquare(x, z) {
     let frontTowerSquare = new THREE.Mesh(frontTowerSquareGeometry, material);
     frontTowerSquare.position.set(x, 9, z)
-    castelo.add(frontTowerSquare);
+    frontMasonry.add(frontTowerSquare);
 }
 
 createFrontTower(71.5, 6);
@@ -448,14 +474,14 @@ createFrontTowerSquare(70.5, -4.5);
 let entranceTowerGeometry = new THREE.BoxGeometry(8, 13, 5);
 let entranceTower = new THREE.Mesh(entranceTowerGeometry, material);
 entranceTower.position.set(75, 11.5, 0)
-castelo.add(entranceTower);
+frontMasonry.add(entranceTower);
 
 let entranceWallGeometry = new THREE.BoxGeometry(8, 18, 2);
 
 function createEntranceWall(x, z) {
     let entranceWall = new THREE.Mesh(entranceWallGeometry, material);
     entranceWall.position.set(x, 9, z)
-    castelo.add(entranceWall);
+    frontMasonry.add(entranceWall);
 }
 
 createEntranceWall(75, 3);
@@ -490,12 +516,13 @@ doorFrameArch.position.y = 3.2;
 entranceDoorFrame.add(doorFrameArch);
 
 entranceDoorFrame.position.x = 71.3;
-castelo.add(entranceDoorFrame);
 
 // duplica arco + porta no fim do corredor (fundo da entrada, espelhado sobre x=75)
 const backDoorFrame = entranceDoorFrame.clone();
 backDoorFrame.position.x = 78.7;
-castelo.add(backDoorFrame);
+for (const frame of [entranceDoorFrame, backDoorFrame]) {
+    for (const piece of [...frame.children]) frontMasonry.attach(piece);
+}
 
 const backDoor = frontDoor.clone(); // frontDoor tem as folhas em x=71.6 → +6.8 = 78.4
 backDoor.position.x = 7.4;
@@ -503,12 +530,12 @@ castelo.add(backDoor);
 const backCastleDoors = backDoor.children.map((door, index) => [door, castleDoors[index][1]]);
 
 //TORRE LATERAIS E TRASEIRA
-wall(95, 9, -21.5, 8, 18, 5, Math.PI, castelo, material); // Oeste
-wall(95, 9, 21.5, 8, 18, 5, 0, castelo, material); // Leste
-wall(120.5, 9, 0, 8, 18, 5, Math.PI / 2, castelo, material); // Traseira
+wall(95, 9, -21.5, 8, 18, 5, Math.PI, westMasonry, material); // Oeste
+wall(95, 9, 21.5, 8, 18, 5, 0, eastMasonry, material); // Leste
+wall(120.5, 9, 0, 8, 18, 5, Math.PI / 2, rearMasonry, material); // Traseira
 
 // TORRES PEQUENAS ADJACENTES
-let smallTowersGeometry = new THREE.CylinderGeometry(1, 1, 20);
+let smallTowersGeometry = new THREE.CylinderGeometry(1, 1, 20 + 2 * ZF).translate(0, -ZF, 0);
 
 function createSmallTower(x, z) {
     let smallTower = new THREE.Mesh(smallTowersGeometry, material);
@@ -551,7 +578,58 @@ createSmallCrown(119, -16); // 6
 createSmallCrown(119, 15); // 7
 createSmallCrown(119, 4); // 8
 
+function addMasonryArrowSlits(group, angle, positions) {
+    tileSurfaces(group, STONE_TILE_SIZE, material);
+    const geometry = arrowSlitGeometry(1);
+    const cutter = new THREE.Mesh(geometry);
+    cutter.rotation.y = angle;
+    const cuts = positions.map(([x, y, z, depth]) => {
+        cutter.position.set(x - Math.sin(angle) * depth / 2, y, z - Math.cos(angle) * depth / 2);
+        cutter.scale.z = depth + 2 * ZF;
+        cutter.updateMatrix();
+        return { solid: CSG.fromMesh(cutter), bounds: new THREE.Box3().setFromObject(cutter) };
+    });
+    geometry.dispose();
+
+    // Recorta também os colisores originais, que continuam separados para os raycasts.
+    const bounds = new THREE.Box3();
+    for (const mesh of group.children) {
+        bounds.setFromObject(mesh);
+        const localCuts = cuts.filter(cut => bounds.intersectsBox(cut.bounds));
+        if (localCuts.length === 0) continue;
+        const solid = localCuts.reduce((wall, cut) => wall.subtract(cut.solid), CSG.fromMesh(mesh));
+        mesh.geometry = CSG.toMesh(solid, mesh.matrix, material).geometry;
+    }
+    group.add(unirSolidos(group.children, material));
+    addArrowSlitBorders(group, positions.map(([x, y, z]) => [x, y, z, angle]), ZF);
+}
+
+// Centro da abertura na face externa e espessura local da alvenaria.
+addMasonryArrowSlits(frontMasonry, -Math.PI / 2, [
+    [71, 5.5, 12.6, 2], [71, 8.9, 14.2, 2], [71, 5.5, -12.6, 2], [71, 8.9, -14.2, 2],
+    [68, 5.8, 4.65, 5], [68, 10, 4.5, 5], [68, 14.2, 4.65, 5],
+    [68, 5.8, -4.65, 5], [68, 10, -4.5, 5], [68, 14.2, -4.65, 5],
+    [71, 8.2, 0, 8], [71, 13.5, 0, 8]
+]);
+addMasonryArrowSlits(eastMasonry, 0, [
+    [80.5, 5.4, 21, 2], [87, 8.8, 21, 2], [103, 6.5, 21, 2], [110, 9.2, 21, 2],
+    [94, 7.2, 24, 5], [96.4, 11.2, 24, 5], [94, 14.8, 24, 5]
+]);
+addMasonryArrowSlits(westMasonry, Math.PI, [
+    [78.7, 8.3, -21, 2], [86, 6, -23, 2], [89, 9.1, -23, 2], [104, 6.5, -21, 2], [111, 8.5, -21, 2],
+    [94, 7.2, -24, 5], [96.4, 11.2, -24, 5], [94, 14.8, -24, 5]
+]);
+addMasonryArrowSlits(rearMasonry, Math.PI / 2, [
+    [120, 6.1, 9, 2], [120, 9.4, 13, 2], [120, 6.1, -9, 2], [120, 9.4, -13, 2],
+    [123, 7.2, 0, 5], [123, 11.1, -1.45, 5], [123, 14.8, 0, 5]
+]);
+
 castelo.scale.setScalar(3);
 castelo.add(frontDoor);
+tileSurfaces(castelo, STONE_TILE_SIZE, material, pillarMaterial, walkwayMaterial);
+castelo.add(frontMasonry, eastMasonry, westMasonry, rearMasonry);
+
+const pisos = castelo.children.filter(objeto => objeto.isMesh && objeto.userData.walkable);
+castelo.add(unirSolidos(pisos, walkwayMaterial));
 
 export { backCastleDoors, castelo, foundation };

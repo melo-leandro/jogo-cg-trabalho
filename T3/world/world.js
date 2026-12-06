@@ -10,6 +10,7 @@ import { shortHouse } from "../models/shortHouse.js";
 import { createWallCollision } from "../mechanics/collision.js";
 import { bridge } from "../models/bridge.js";
 import { criarPortal } from "../models/portal.js";
+import { grassMap, tileUVs } from "../models/materials.js";
 import { configureWorldShadows, createDayNightLighting } from "./lighting.js";
 
 export function createWorld() {
@@ -31,9 +32,10 @@ export function createWorld() {
   castleArea.position.x = -castleCenterX;
   castleArea.add(bridge, castelo, tallHouse, shortHouse);
   const courtyard = new THREE.Mesh(
-    new THREE.PlaneGeometry(141, 114),
-    new THREE.MeshLambertMaterial({
-      color: "#62922f", polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+    tileUVs(new THREE.PlaneGeometry(141, 114), 7),
+    new THREE.MeshStandardMaterial({
+      map: grassMap, roughness: 1, color: "#e6e0c7",
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
     })
   );
   courtyard.rotation.x = -Math.PI / 2;

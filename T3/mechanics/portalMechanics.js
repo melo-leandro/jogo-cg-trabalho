@@ -8,6 +8,7 @@ const INTENSIDADE_LUZ_ESFERA = 25;
 const DURACAO_ABERTURA = 2.6;
 const ANGULO_ABERTA = THREE.MathUtils.degToRad(105);
 const INTENSIDADE_LUZ_PORTAL = 90;
+const VELOCIDADE_VORTICE = THREE.MathUtils.degToRad(40);
 
 // estado: "fechado" -> "abrindo" -> "aberto" -> "concluido"
 export function criarMecanicaPortal(portal, { aoColocarEsfera, aoAbrir, aoEntrar } = {}) {
@@ -57,6 +58,7 @@ export function criarMecanicaPortal(portal, { aoColocarEsfera, aoAbrir, aoEntrar
     atualizar(delta, camera, podeInteragir) {
       if (estado === "fechado" && podeInteragir) tentarColocarEsferas(camera);
       if (estado === "abrindo") abrirTampa(delta);
+      if (portal.vortice.visible) portal.vortice.material.map.rotation += VELOCIDADE_VORTICE * delta;
       if (estado === "aberto" && podeInteragir) {
         portal.grupo.getWorldPosition(posicao);
         const distancia = Math.hypot(camera.position.x - posicao.x, camera.position.z - posicao.z);

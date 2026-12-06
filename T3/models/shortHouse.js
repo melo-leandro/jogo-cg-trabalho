@@ -1,19 +1,20 @@
 import * as THREE from 'three';
-import { setDefaultMaterial, degreesToRadians } from "../libs/util/util.js";
-import { wall, floor, ramp, ZF } from "./tools.js";
+import { degreesToRadians } from "../libs/util/util.js";
+import { interiorFloorMaterials, interiorWallMaterial, pavingMaterial, timberMaterial, tileSurfaces } from "./materials.js";
+import { wall, floor, ramp, unirSolidos, ZF } from "./tools.js";
 import { createDoubleDoor } from "./doors.js";
 
 
 const shortHouse = new THREE.Group();
 
-const wallMaterial = setDefaultMaterial("wheat");
-const floorMaterial = setDefaultMaterial("slategray");
-const roofMaterial = setDefaultMaterial("sienna");
-const woodMaterial = setDefaultMaterial("saddlebrown");
-const concreteMaterial = setDefaultMaterial("#65645D");
+const wallMaterial = interiorWallMaterial;
+const floorMaterial = interiorFloorMaterials;
+const roofMaterial = pavingMaterial;
+const woodMaterial = timberMaterial;
+const concreteMaterial = pavingMaterial;
 
 // BASE
-floor(154, 0.25 - ZF, -15, 36, 0.5, 26, degreesToRadians(0), shortHouse, floorMaterial); // fundação
+floor(154, 0.25 - 1.5 * ZF, -15, 36, 0.5 + ZF, 26, degreesToRadians(0), shortHouse, pavingMaterial); // fundação
 floor(154, 0.5, -15.5, 35, 1, 26, degreesToRadians(0), shortHouse, floorMaterial); // piso térreo
 
 // TÉRREO
@@ -58,7 +59,7 @@ foundationRampRight.visible = false;
 
 // ACESSO AO ANDAR SUPERIOR
 ramp(166.5, 1, -7, 16, 10, 4, degreesToRadians(90), "saddlebrown", shortHouse, woodMaterial, 32); // rampa de acesso
-floor(168.5, 5.5, -25.25, 4, 11, 4.5, degreesToRadians(0), shortHouse, woodMaterial); // apoio
+floor(168.5, 5.5 - ZF / 2, -25.25, 4, 11, 4.5, degreesToRadians(0), shortHouse, woodMaterial); // apoio
 
 // ANDAR SUPERIOR
 floor(151.5, 10.501 + ZF, -15.5, 30, 1, 26, degreesToRadians(0), shortHouse, floorMaterial); // piso do andar superior/teto do térreo
@@ -75,5 +76,8 @@ ramp(153.76, 11, -24.5, 10.5, 7, 4, degreesToRadians(180), null, shortHouse, con
 
 
 shortHouse.scale.setScalar(2);
+tileSurfaces(shortHouse, 3.5, wallMaterial, floorMaterial, pavingMaterial, woodMaterial);
+const paredes = shortHouse.children.filter(objeto => objeto.material === wallMaterial);
+shortHouse.add(unirSolidos(paredes, wallMaterial));
 
 export { shortHouse, shortHouseDoors };

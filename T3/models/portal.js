@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { setDefaultMaterial } from "../libs/util/util.js";
 import { criarChave, RAIO_CHAVE, CORES_CHAVES } from "./key.js";
+import { ironMaterial, loadTexture, stoneMaterial, timberMaterial, tileUVs } from "./materials.js";
 
 export const RAIO_ESCOTILHA = 4.5;
 const RAIO_MOLDURA = 5.8;
@@ -8,12 +8,19 @@ const ALTURA_MOLDURA = 0.3;
 const BEVEL_MOLDURA = 0.05;
 const ESPESSURA_TAMPA = 0.22;
 const DISTANCIA_PEDESTAL = 8.5;
+const COR_VORTICE = "#aa68ff";
 
 const CANTOS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
 
-const pedra = setDefaultMaterial("#6d6a63");
-const pedraEscura = setDefaultMaterial("#4f4c46");
-const ferro = setDefaultMaterial("#3a3c40");
+const pedra = stoneMaterial.clone();
+pedra.color.set("#bab1a0");
+const pedraEscura = stoneMaterial.clone();
+pedraEscura.color.set("#847c71");
+const tampaMadeira = timberMaterial.clone();
+tampaMadeira.color.set("#957657");
+const atlasPedestais = loadTexture("pedestal-atlas.jpg");
+const mapaVortice = loadTexture("portal-vortex.jpg");
+mapaVortice.wrapS = mapaVortice.wrapT = THREE.ClampToEdgeWrapping;
 
 const formatoChave = new THREE.Shape();
 formatoChave.moveTo(0, 0.55);
@@ -33,13 +40,13 @@ export function criarPortal() {
   const { folhas, grupo: tampa } = criarTampa();
   const vortice = criarVortice();
 
-  const luzPortal = new THREE.PointLight("#6a9cff", 0, 35, 2);
+  const luzPortal = new THREE.PointLight(COR_VORTICE, 0, 35, 2);
   luzPortal.position.y = 2.5;
 
   grupo.add(moldura, tampa, vortice, luzPortal);
 
   const pedestais = CORES_CHAVES.map((cor, i) => {
-    const pedestal = criarPedestal(cor);
+    const pedestal = criarPedestal(cor, i);
     const [sx, sz] = CANTOS[i];
     pedestal.grupo.position.set(sx * DISTANCIA_PEDESTAL, 0, sz * DISTANCIA_PEDESTAL);
     grupo.add(pedestal.grupo);
@@ -69,17 +76,16 @@ function criarMoldura() {
   });
   geometria.rotateX(-Math.PI / 2);
   geometria.translate(0, BEVEL_MOLDURA, 0);
-  return new THREE.Mesh(geometria, pedraEscura);
+  return new THREE.Mesh(tileUVs(geometria, 2.7), pedraEscura);
 }
 
 function criarTampa() {
   const grupo = new THREE.Group();
   const raio = RAIO_ESCOTILHA - 0.05;
-  const material = setDefaultMaterial("#5a4d3f");
 
   const folhas = [1, -1].map((lado) => {
     const geometria = new THREE.CylinderGeometry(raio, raio, ESPESSURA_TAMPA, 48, 1, false, lado > 0 ? 0 : Math.PI, Math.PI);
-    const folha = new THREE.Mesh(geometria, material);
+    const folha = new THREE.Mesh(tileUVs(geometria, 2.7), [ironMaterial, tampaMadeira, tampaMadeira]);
     folha.userData.dynamicCollider = true;
 
     const pivo = new THREE.Group();
@@ -90,7 +96,7 @@ function criarTampa() {
     const geometriaDobradica = new THREE.CylinderGeometry(0.16, 0.16, 0.9, 12);
     geometriaDobradica.rotateX(Math.PI / 2);
     for (const z of [-1.6, 1.6]) {
-      const dobradica = new THREE.Mesh(geometriaDobradica, ferro);
+      const dobradica = new THREE.Mesh(geometriaDobradica, ironMaterial);
       dobradica.position.set(0, -0.02, z);
       pivo.add(dobradica);
     }
@@ -106,23 +112,35 @@ function criarTampa() {
 function criarVortice() {
   const geometria = new THREE.CircleGeometry(RAIO_ESCOTILHA, 64);
   geometria.rotateX(-Math.PI / 2);
+  const mapa = mapaVortice.clone();
+  mapa.center.set(0.5, 0.5);
   const vortice = new THREE.Mesh(
     geometria,
-    new THREE.MeshLambertMaterial({ color: "black", emissive: "#4f7dff" })
+    new THREE.MeshLambertMaterial({
+      color: "#180c2b", map: mapa, emissive: COR_VORTICE, emissiveMap: mapa, emissiveIntensity: 1.5
+    })
   );
   vortice.position.y = 0.04;
   vortice.visible = false;
   return vortice;
 }
 
-function criarPedestal(cor) {
+function criarPedestal(cor, indice) {
   const grupo = new THREE.Group();
 
-  const base = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.4, 2.8), pedraEscura);
+  const base = new THREE.Mesh(tileUVs(new THREE.BoxGeometry(2.8, 0.4, 2.8), 2.1), pedraEscura);
   base.position.y = 0.2;
-  const corpo = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.9, 2.1), pedra);
+  const mapa = atlasPedestais.clone();
+  const margem = 1 / 128;
+  mapa.repeat.setScalar(0.5 - 2 * margem);
+  mapa.offset.set(indice % 2 * 0.5 + margem, Math.floor(indice / 2) * 0.5 + margem);
+  const painel = new THREE.MeshStandardMaterial({
+    color: cor, map: mapa, emissive: cor, emissiveMap: mapa, emissiveIntensity: 0.42, roughness: 0.85
+  });
+  // A ordem das faces é +X, -X, +Y, -Y, +Z e -Z.
+  const corpo = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.9, 2.1), [painel, painel, pedra, pedra, painel, painel]);
   corpo.position.y = 1.35;
-  const capitel = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.35, 2.6), pedraEscura);
+  const capitel = new THREE.Mesh(tileUVs(new THREE.BoxGeometry(2.6, 0.35, 2.6), 2.1), pedraEscura);
   capitel.position.y = 2.475;
   grupo.add(base, corpo, capitel);
 
@@ -130,7 +148,7 @@ function criarPedestal(cor) {
   for (const [x, z, largura, profundidade] of [
     [0, -0.925, 2.2, 0.35], [0, 0.925, 2.2, 0.35], [-0.925, 0, 0.35, 1.5], [0.925, 0, 0.35, 1.5]
   ]) {
-    const borda = new THREE.Mesh(new THREE.BoxGeometry(largura, 0.25, profundidade), pedra);
+    const borda = new THREE.Mesh(tileUVs(new THREE.BoxGeometry(largura, 0.25, profundidade), 2.1), pedra);
     borda.position.set(x, alturaBorda, z);
     grupo.add(borda);
   }

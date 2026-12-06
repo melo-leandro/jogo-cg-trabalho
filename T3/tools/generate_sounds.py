@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera todos os efeitos sonoros e a trilha do T3 (sem depender de arquivos externos).
+"""Gera os efeitos sintetizados e a trilha do T3 (sem depender de arquivos externos).
 
 Uso (na pasta T3):  python3 tools/generate_sounds.py
 Saida: assets/sounds/*.wav (mono, 22050 Hz, 16 bits)
@@ -138,15 +138,6 @@ def enemy_die():
 
 
 # ---------------- Sistema ----------------
-def door_open():
-    d = 1.25
-    t = time(d)
-    freq = 85 + 35 * np.sin(2 * np.pi * 3.1 * t) + 45 * t + 12 * lowpass(noise(d), 800)
-    creak = lowpass(saw(2 * np.pi * np.cumsum(freq) / SR), 5)
-    env = np.minimum(t / 0.1, 1) * np.minimum((d - t) / 0.3, 1)
-    return creak * env
-
-
 def portal_open():
     d = 1.6
     t = time(d)
@@ -230,7 +221,7 @@ if __name__ == "__main__":
         ("shield_block.wav", shield_block), ("shield_up.wav", shield_up),
         ("key_pickup.wav", key_pickup), ("enemy_hit.wav", enemy_hit),
         ("enemy_shoot.wav", enemy_shoot), ("enemy_die.wav", enemy_die),
-        ("door_open.wav", door_open), ("portal_open.wav", portal_open),
+        ("portal_open.wav", portal_open),
         ("portal_close.wav", portal_close), ("key_placed.wav", key_placed),
         ("game_over.wav", game_over), ("victory.wav", victory),
     ]:
