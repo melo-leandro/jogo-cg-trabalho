@@ -26,7 +26,7 @@ import { createPlayerHealth } from "./mechanics/playerHealth.js";
 import { createEnemyProjectiles } from "./mechanics/enemyProjectiles.js";
 import { createShield } from "./mechanics/shield.js";
 
-const { scene, renderer, camera, grounds, wallCollisions, playerCollisions, toggleDayNight, portal } = createWorld();
+const { scene, renderer, camera, grounds, wallCollisions, playerCollisions, toggleDayNight, updateWater, updateTorches, portal } = createWorld();
 
 initAudio(camera);
 
@@ -261,6 +261,8 @@ render();
 function render() {
   clock.update();
   const delta = Math.min(clock.getDelta(), 0.05);
+  updateWater(delta);
+  updateTorches(clock);
 
   if (hasWon) {
     hud.showVictory(updateVictorySwirl(delta));
