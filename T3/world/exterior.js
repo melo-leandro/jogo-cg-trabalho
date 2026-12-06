@@ -64,9 +64,9 @@ export function createExteriorEnvironment(scene, bridgePath) {
     Math.abs(placement.x + PATH_CENTER) > JUNCTION_CLEARANCE_X ||
     Math.abs(placement.z) > JUNCTION_CLEARANCE_Z
   ));
-  createTrees(scene, treePlacements);
+  const treeCollisions = createTrees(scene, treePlacements);
 
-  return { grounds };
+  return { grounds, treeCollisions };
 }
 
 function hasExteriorGround(x, z) {

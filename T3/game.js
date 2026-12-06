@@ -30,7 +30,7 @@ import { createPlayerHealth } from "./mechanics/playerHealth.js";
 import { createEnemyProjectiles } from "./mechanics/enemyProjectiles.js";
 import { createShield } from "./mechanics/shield.js";
 
-const { scene, renderer, camera, grounds, wallCollisions, playerCollisions, toggleDayNight, updateSky, updateWater, updateTorches, portal } = createWorld();
+const { scene, renderer, camera, grounds, wallCollisions, playerCollisions, waterLevel, toggleDayNight, updateSky, updateWater, updateTorches, portal } = createWorld();
 
 initAudio(camera);
 
@@ -282,6 +282,7 @@ function render() {
     if (!isBuildCameraEnabled()) {
       wallCollision(camera, previousPosition, playerCollisions);
       groundCollision(camera, grounds, delta);
+      if (camera.position.y <= waterLevel + 4) health.kill();
     }
   }
 

@@ -49,6 +49,15 @@ export function createWorld() {
   portal.grupo.position.set(castleCenterX - 25, 0, 40);
   castleArea.add(portal.grupo);
   const exterior = createExteriorEnvironment(scene, bridgeSand);
+  const collisionObjects = [bridge, castelo, tallHouse, shortHouse, portal.grupo];
+  const wallCollisions = [
+    ...createWallCollision(collisionObjects),
+    ...exterior.treeCollisions
+  ];
+  const playerCollisions = [
+    ...createWallCollision(collisionObjects, true),
+    ...exterior.treeCollisions
+  ];
   configureWorldShadows(scene);
   const skybox = createDayNightSkybox(scene, renderer);
 
@@ -142,14 +151,14 @@ export function createWorld() {
 
   window.addEventListener("resize", () => onWindowResize(camera, renderer));
 
-  const collisionObjects = [bridge, castelo, tallHouse, shortHouse, portal.grupo];
   return {
     scene,
     renderer,
     camera,
+    waterLevel: water.mesh.position.y,
     grounds: [water.mesh, courtyard, bridge, tallHouse, castelo, shortHouse, portal.grupo, ...exterior.grounds],
-    wallCollisions: createWallCollision(collisionObjects),
-    playerCollisions: createWallCollision(collisionObjects, true),
+    wallCollisions,
+    playerCollisions,
     toggleDayNight,
     updateSky: skybox.update,
     updateWater: water.update,

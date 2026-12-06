@@ -7,12 +7,39 @@ const TREE_ASSETS = [
   "./assets/trees/low_poly_tree2.glb"
 ];
 const TREE_HEIGHT = 24;
+const TREE_TRUNK_RADIUS = 1.25;
+const treeColliderGeometry = new THREE.CylinderGeometry(
+  TREE_TRUNK_RADIUS,
+  TREE_TRUNK_RADIUS,
+  TREE_HEIGHT,
+  12
+);
+const treeColliderMaterial = new THREE.MeshBasicMaterial({ visible: false });
 
 export function createTrees(parent, placements) {
   const loader = new GLTFLoader(loadingManager);
+  const treeGroups = TREE_ASSETS.map(() => []);
+  const colliders = [];
+
+  for (const placement of placements) {
+    const tree = new THREE.Group();
+    tree.position.set(placement.x, 0, placement.z);
+    tree.rotation.y = placement.rotationY;
+    tree.scale.setScalar(placement.scale);
+
+    const collider = new THREE.Mesh(treeColliderGeometry, treeColliderMaterial);
+    collider.position.y = TREE_HEIGHT / 2;
+    collider.visible = false;
+    tree.add(collider);
+    parent.add(tree);
+    tree.updateWorldMatrix(true, true);
+
+    treeGroups[placement.type].push(tree);
+    colliders.push(collider);
+  }
 
   TREE_ASSETS.forEach((url, type) => {
-    const instances = placements.filter((placement) => placement.type === type);
+    const instances = treeGroups[type];
     if (instances.length === 0) return;
 
     loader.load(
@@ -25,19 +52,14 @@ export function createTrees(parent, placements) {
           object.receiveShadow = true;
         });
 
-        for (const placement of instances) {
-          const tree = new THREE.Group();
-          tree.position.set(placement.x, 0, placement.z);
-          tree.rotation.y = placement.rotationY;
-          tree.scale.setScalar(placement.scale);
-          tree.add(sourceTree.clone(true));
-          parent.add(tree);
-        }
+        for (const tree of instances) tree.add(sourceTree.clone(true));
       },
       undefined,
       (error) => console.error(`Falha ao carregar ${url}`, error)
     );
   });
+
+  return colliders;
 }
 
 function normalizeTree(tree) {

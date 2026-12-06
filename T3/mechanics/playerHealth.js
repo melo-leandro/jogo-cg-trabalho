@@ -16,6 +16,13 @@ export function createPlayerHealth({ onChange, onDeath } = {}) {
     onChange?.(hp / MAX_HP, { invincible });
   }
 
+  function die() {
+    if (dead) return false;
+    dead = true;
+    onDeath?.();
+    return true;
+  }
+
   function damage(shielded) {
     if (dead || immunityLeft > 0) return { hit: false, damage: 0 };
     immunityLeft = INVULNERABILITY_TIME;
@@ -24,11 +31,15 @@ export function createPlayerHealth({ onChange, onDeath } = {}) {
     const amount = shielded ? SHIELD_DAMAGE : HIT_DAMAGE;
     hp = Math.max(0, hp - amount);
     notify();
-    if (hp === 0) {
-      dead = true;
-      onDeath?.();
-    }
+    if (hp === 0) die();
     return { hit: true, damage: amount };
+  }
+
+  function kill() {
+    if (dead) return false;
+    hp = 0;
+    notify();
+    return die();
   }
 
   // Tecla G: liga e desliga. Ao desligar, a barra volta ao estado de antes de ligar.
@@ -47,6 +58,7 @@ export function createPlayerHealth({ onChange, onDeath } = {}) {
 
   return {
     damage,
+    kill,
     toggleInvincible,
     update,
     isDead: () => dead,
