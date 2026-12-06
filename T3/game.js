@@ -22,6 +22,7 @@ import { finishInit, startRequested } from "./core/loadingManager.js";
 import { initAudio, play, toggleMusic, unlockAudio } from "./audio/sound.js";
 import { createPlayerHealth } from "./mechanics/playerHealth.js";
 import { createEnemyProjectiles } from "./mechanics/enemyProjectiles.js";
+import { createShield } from "./mechanics/shield.js";
 
 const { scene, renderer, camera, grounds, wallCollisions, playerCollisions, toggleDayNight, portal } = createWorld();
 
@@ -43,6 +44,7 @@ const { controls, update: movePlayer } = createPlayerControls(
 );
 const besta = criarArma(camera);
 const { arma } = besta;
+const shield = createShield(camera, besta, () => play("shield_up"));
 const hud = createHud();
 
 // ---- vida do jogador ----
@@ -87,7 +89,7 @@ startRequested.then(() => {
 });
 // projéteis dos inimigos: se desfazem em paredes e pisos e machucam o player
 const enemyProjectiles = createEnemyProjectiles(scene, boltColliders, {
-  onPlayerHit: () => damagePlayer(false)
+  onPlayerHit: () => damagePlayer(shield.isActive())
 });
 const enemySystem = createEnemies(scene, wallCollisions, playerCollisions, grounds, {
   isPlayerAlive: () => !isDead && !hasWon,
@@ -184,13 +186,27 @@ window.addEventListener("keydown", (event) => {
   jump();
 });
 
-// somente o botão esquerdo dispara (o direito será do escudo), respeitando a recarga
+// botão esquerdo dispara a besta (respeitando a recarga); botão direito segurado levanta o escudo
+function canUseWeapons() {
+  return !hasWon && !isDead && !isInOrbitMode() && !isBuildCameraEnabled() && controls.isLocked;
+}
+
 window.addEventListener("mousedown", (event) => {
-  if (event.button !== 0) return;
-  if (!hasWon && !isInOrbitMode() && !isBuildCameraEnabled() && controls.isLocked) {
+  if (!canUseWeapons()) return;
+  if (event.button === 2) {
+    shield.setHeld(true);
+  } else if (event.button === 0 && shield.canShoot()) {
     if (atirar(scene, camera, besta, boltColliders)) play("player_shoot");
   }
 });
+window.addEventListener("mouseup", (event) => {
+  if (event.button === 2) shield.setHeld(false);
+});
+// perdeu o foco ou o ponteiro: solta o escudo para não ficar preso levantado
+document.addEventListener("pointerlockchange", () => {
+  if (!controls.isLocked) shield.setHeld(false);
+});
+window.addEventListener("blur", () => shield.setHeld(false));
 
 // G liga e desliga a invencibilidade (depuração)
 window.addEventListener("keydown", (event) => {
@@ -203,7 +219,7 @@ window.addEventListener("keydown", (event) => {
   if (event.code !== "KeyQ" || event.repeat) return;
   hud.showMessage(toggleMusic() ? "Música ligada" : "Música desligada");
 });
-renderer.domElement.addEventListener("contextmenu", (event) => event.preventDefault());
+document.addEventListener("contextmenu", (event) => event.preventDefault());
 
 
 // interação com portas
@@ -261,6 +277,7 @@ function render() {
 
   hud.setReloadProgress(atualizarBesta(delta, besta, camera));
   atualizarProjeteis(delta, scene, boltColliders, enemySystem.targets);
-  renderWithWeapon(renderer, scene, camera, arma);
+  shield.update(delta, arma.visible && !isDead);
+  renderWithWeapon(renderer, scene, camera, arma, shield.group);
   requestAnimationFrame(render);
 }

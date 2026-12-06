@@ -1,12 +1,13 @@
 import { CAMADA_ARMA } from "../models/gun.js";
 
-export function renderWithWeapon(renderer, scene, camera, arma) {
+// extra: outro objeto desenhado na camada da arma (o escudo)
+export function renderWithWeapon(renderer, scene, camera, arma, extra = null) {
     const camadasOriginais = camera.layers.mask;
 
     camera.layers.set(0);
     renderer.render(scene, camera);
 
-    if (arma.visible) {
+    if (arma.visible || extra?.visible) {
         // as luzes também precisam estar na camada da arma para iluminá-la
         scene.traverse((objeto) => {
             if (objeto.isLight) objeto.layers.enable(CAMADA_ARMA);
