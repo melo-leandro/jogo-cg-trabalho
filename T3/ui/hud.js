@@ -55,7 +55,8 @@ export function createHud() {
   controlsBox.add("Olhar: Mouse");
   controlsBox.add("Correr: Shift");
   controlsBox.add("Pular: Espaço");
-  controlsBox.add("Disparar besta: Clique esquerdo/direito");
+  controlsBox.add("Disparar besta: Clique esquerdo");
+  controlsBox.add("Música: Q");
   controlsBox.add("Câmera orbital: C");
   controlsBox.add("Câmera inicial: R");
   controlsBox.add("Modo construção: B");
