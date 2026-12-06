@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { GLTFLoader } from "../build/jsm/loaders/GLTFLoader.js";
 import { loadingManager } from "../core/loadingManager.js";
 import { CAMADA_ARMA } from "./gun.js";
 
@@ -29,7 +30,7 @@ function outline() {
 const DEPTH = 0.08;
 
 // O escudo é visto por trás: o jogador só enxerga a face interna (+Z, voltada para a câmera).
-export function createShieldModel() {
+function createProceduralShield() {
   const group = new THREE.Group();
 
   // tábua de madeira. Em ExtrudeGeometry o grupo 0 são as tampas (frente e trás) e o 1 as laterais.
@@ -78,4 +79,60 @@ export function createShieldModel() {
   });
   group.rotation.x = -0.12; // topo levemente inclinado para longe do jogador
   return group;
+}
+
+// ---- escudo vindo de um asset (arquivo .glb) ----
+// Coloque o modelo em assets/shield.glb. Se o arquivo não existir ou falhar ao carregar,
+// o escudo procedural acima continua sendo usado.
+const ASSET_URL = "./assets/shield.glb";
+const ASSET_SIZE = 1.3;                              // maior dimensão do modelo na tela (unidades de cena)
+const ASSET_ROTATION = new THREE.Euler(0, Math.PI, 0); // vira a frente do modelo para longe do jogador
+const ASSET_OFFSET = new THREE.Vector3(0, -0.1, 0);  // deslocamento fino do centro
+// Ajuste ASSET_ROTATION se o modelo aparecer de lado ou de cabeça para baixo
+// (ex.: new THREE.Euler(0, 0, 0) se a frente dele já aponta para -Z).
+
+function prepareAsset(gltf) {
+  const model = gltf.scene;
+
+  // centraliza no centro da caixa que envolve o modelo e escala para ASSET_SIZE
+  const box = new THREE.Box3().setFromObject(model);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  model.position.sub(center);
+
+  const pivot = new THREE.Group();
+  pivot.add(model);
+  pivot.scale.setScalar(ASSET_SIZE / Math.max(size.x, size.y, size.z));
+  pivot.rotation.copy(ASSET_ROTATION);
+  pivot.position.copy(ASSET_OFFSET);
+
+  // desenhado junto da besta, por cima do mundo, sem sombras
+  pivot.traverse((object) => {
+    object.layers.set(CAMADA_ARMA);
+    object.frustumCulled = false;
+    if (object.isMesh) {
+      object.castShadow = false;
+      object.receiveShadow = false;
+    }
+  });
+  return pivot;
+}
+
+// Devolve o grupo do escudo. Começa com o procedural e troca pelo asset quando ele carregar.
+export function createShieldModel() {
+  const holder = createProceduralShield();
+  // o arquivo é opcional: só pede ao loadingManager se ele existir, para a loading
+  // screen não registrar falha quando o escudo procedural basta
+  loadingManager.itemStart(ASSET_URL);
+  fetch(ASSET_URL, { method: "HEAD" })
+    .then((response) => {
+      if (!response.ok) throw new Error(String(response.status));
+      new GLTFLoader(loadingManager).load(ASSET_URL, (gltf) => {
+        holder.clear();
+        holder.add(prepareAsset(gltf));
+      });
+    })
+    .catch(() => console.info(`Asset ${ASSET_URL} não encontrado: usando o escudo procedural.`))
+    .finally(() => loadingManager.itemEnd(ASSET_URL));
+  return holder;
 }
