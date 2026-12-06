@@ -8,20 +8,15 @@ import {
 } from "./enemyConfig.js";
 import { getEnemyBehavior } from "./difficulty.js";
 
-// Quantidade de projéteis pré-criados por tipo (se acabarem, o inimigo espera).
 const POOL_SIZE = { bat: 4, slime: 4 };
 const BAT_LIGHT_INTENSITY = 6;
-// folga entre o projétil e o corpo do player na hora de contar o acerto
 const PLAYER_BODY_RADIUS = 0.7;
-// quanto o corpo do player se estende abaixo e acima da câmera
 const PLAYER_FEET = 3.6;
 const PLAYER_HEAD = 0.2;
 
 const aim = new THREE.Vector3();
 const closest = new THREE.Vector3();
 
-// colliders: paredes e pisos onde o projétil se desfaz
-// onPlayerHit(projétil): chamado quando um projétil acerta o player
 export function createEnemyProjectiles(scene, colliders, { onPlayerHit } = {}) {
   const pool = [];
   for (const [kind, count] of Object.entries(POOL_SIZE)) {
@@ -48,14 +43,12 @@ export function createEnemyProjectiles(scene, colliders, { onPlayerHit } = {}) {
     if (projectile.light) projectile.light.intensity = 0;
   }
 
-  // Cria um projétil saindo de "origin" em direção a "target". Retorna false se não havia livre.
   function fire(enemy, origin, target) {
     const projectile = pool.find((item) => item.kind === enemy.kind && !item.active);
     if (!projectile) return false;
     const behavior = getEnemyBehavior(enemy.kind);
 
     projectile.direction.subVectors(target, origin).normalize();
-    // nasce um pouco à frente do inimigo, fora do corpo dele
     projectile.group.position.copy(origin).addScaledVector(projectile.direction, 1.4);
     projectile.group.lookAt(aim.copy(projectile.group.position).add(projectile.direction));
     projectile.speed = behavior.projectileSpeed;
@@ -76,11 +69,13 @@ export function createEnemyProjectiles(scene, colliders, { onPlayerHit } = {}) {
       projectile.life += delta;
       const step = projectile.speed * delta;
 
-      // animação: o morcego gira, a gosma pulsa
-      if (projectile.kind === "bat") projectile.body.rotation.z += delta * 8;
+      if (projectile.kind === "bat") {
+        projectile.body.rotation.z += delta * 6;
+        projectile.body.scale.setScalar(1 + 0.08 * Math.sin(projectile.life * 20));
+      }
       else projectile.body.scale.setScalar(1 + 0.12 * Math.sin(projectile.life * 14));
 
-      // parede ou piso no caminho: o projétil se desfaz
+      // testa a parede antes de mover, para não atravessar
       const wallHit = firstColliderHit(
         projectile.group.position, projectile.direction, step + projectile.radius, colliders
       );
@@ -92,7 +87,6 @@ export function createEnemyProjectiles(scene, colliders, { onPlayerHit } = {}) {
       projectile.group.position.addScaledVector(projectile.direction, step);
       projectile.traveled += step;
 
-      // acerto no player: distância até o "segmento" vertical que representa o corpo
       const position = projectile.group.position;
       closest.set(
         camera.position.x,

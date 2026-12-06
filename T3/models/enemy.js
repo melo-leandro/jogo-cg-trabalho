@@ -3,7 +3,6 @@ import * as THREE from "three";
 import { GLTFLoader } from "../build/jsm/loaders/GLTFLoader.js";
 import { loadingManager } from "../core/loadingManager.js";
 
-// o loader usa o loadingManager para os modelos aparecerem na loading screen
 const modelLoader = new GLTFLoader(loadingManager);
 export const FADE_DURATION = 0.8;
 export const ENEMY_LIGHT_INTENSITY = 30;
@@ -69,7 +68,6 @@ function createHealthBar() {
 }
 
 export function createEnemy(definition, onHit) {
-  // vida base (cilindro 5, demais 3) ajustada pela dificuldade escolhida
   const rawHealth = definition.type === "cylinder" ? 5 : 3;
   const baseHealth = scaledEnemyHealth(rawHealth);
   const enemy = {

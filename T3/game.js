@@ -68,7 +68,6 @@ const health = createPlayerHealth({
   }
 });
 
-// Reiniciar recarrega a página (volta à loading screen) com a câmera na posição inicial.
 function restartGame() {
   restarting = true;
   saveCamera(initialCamera);
@@ -76,7 +75,6 @@ function restartGame() {
 }
 hud.onRestart(restartGame);
 
-// Aplica o dano de um projétil. shielded: o escudo estava ativo?
 function damagePlayer(shielded) {
   const result = health.damage(shielded);
   if (result.hit) {
@@ -94,10 +92,9 @@ startRequested.then(() => {
   started = true;
   enemySystem.applyDifficulty();
   hud.refreshDifficulty();
-  unlockAudio(); // o clique em START libera o áudio e a música começa ligada
+  unlockAudio();
   try { controls.lock(true); } catch (error) { console.warn("Nao foi possivel travar o mouse.", error); }
 });
-// projéteis dos inimigos: se desfazem em paredes e pisos e machucam o player
 const enemyProjectiles = createEnemyProjectiles(scene, boltColliders, {
   onPlayerHit: () => damagePlayer(shield.isActive())
 });
@@ -211,7 +208,6 @@ window.addEventListener("keydown", (event) => {
   jump();
 });
 
-// botão esquerdo dispara a besta (respeitando a recarga); botão direito segurado levanta o escudo
 function canUseWeapons() {
   return !hasWon && !isDead && !isInOrbitMode() && !isBuildCameraEnabled() && controls.isLocked;
 }
@@ -233,14 +229,12 @@ document.addEventListener("pointerlockchange", () => {
 });
 window.addEventListener("blur", () => shield.setHeld(false));
 
-// G liga e desliga a invencibilidade (depuração)
 window.addEventListener("keydown", (event) => {
   if (event.code !== "KeyG" || event.repeat || hasWon || isDead) return;
   const god = health.toggleInvincible();
   hud.notify(god ? "Invencibilidade ligada" : "Invencibilidade desligada", { type: god ? "success" : "info", icon: "shield" });
 });
 
-// Q liga e desliga a música de fundo
 window.addEventListener("keydown", (event) => {
   if (event.code !== "KeyQ" || event.repeat) return;
   const musicOn = toggleMusic();
@@ -248,7 +242,6 @@ window.addEventListener("keydown", (event) => {
   hud.notify(musicOn ? "Música ligada" : "Música desligada", { icon: musicOn ? "music" : "musicOff" });
 });
 
-// Tecla M: liga e desliga os efeitos sonoros (independente da música)
 window.addEventListener("keydown", (event) => {
   if (event.code !== "KeyM" || event.repeat) return;
   const sfxOn = toggleSfx();
@@ -258,16 +251,13 @@ window.addEventListener("keydown", (event) => {
 });
 document.addEventListener("contextmenu", (event) => event.preventDefault());
 
-
 // interação com portas
 const doorGroups = [castleDoors, backCastleDoors, shortHouseDoors, tallHouseDoors]
   .map((doors) => ({ doors, isOpen: false }));
 
-
 const clock = new THREE.Timer();
 clock.connect(document);
 
-// o mundo terminou de ser montado: libera o onLoad da loading screen
 finishInit();
 render();
 

@@ -1,5 +1,3 @@
-// Botões de dificuldade da loading screen. A escolha vale para esta partida
-// e fica salva no navegador (o reinício da página mantém o nível).
 import { getDifficultyId, setDifficulty } from "../mechanics/difficulty.js";
 
 const buttons = document.querySelectorAll("#difficulty-select .diff-btn");

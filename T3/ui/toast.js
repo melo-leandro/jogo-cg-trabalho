@@ -1,6 +1,5 @@
 import { icon } from "./icons.js";
 
-// Pop-ups de aviso empilhados no topo da tela. Cada um tem ícone, texto e some sozinho.
 const DEFAULT_ICON = { info: "info", success: "check", warning: "warning", danger: "skull", key: "key" };
 const MAX_TOASTS = 4;
 
@@ -11,8 +10,6 @@ export function createToaster() {
   stack.setAttribute("aria-live", "polite");
   document.body.appendChild(stack);
 
-  // type: info | success | warning | danger | key
-  // icon: nome em icons.js (padrão depende do tipo); color: cor do ícone
   function show(text, { type = "info", icon: iconName, color, duration = 2800 } = {}) {
     // mensagem repetida: troca a antiga em vez de empilhar duas iguais
     for (const old of [...stack.children]) {

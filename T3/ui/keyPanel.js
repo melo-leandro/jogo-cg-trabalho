@@ -9,8 +9,6 @@ export function nomeDaChave(cor) {
   return index >= 0 ? nomesChaves[index] : "";
 }
 
-// Painel de chaves: um ícone de chave por cor. Apagada = ausente, acesa = com você,
-// com selo de visto = já colocada no pedestal.
 export function createKeyPanel(parent = document.body) {
   const panel = document.createElement("div");
   panel.className = "keys-panel ui-panel";

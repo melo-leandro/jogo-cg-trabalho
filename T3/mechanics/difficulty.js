@@ -1,16 +1,13 @@
-// Níveis de dificuldade. Só os monstros mudam; o dano que o jogador recebe
-// continua o das regras (10% por golpe, 1% com escudo).
-// Cada número é um multiplicador sobre os valores base de enemyConfig.js.
 import { ENEMY_BEHAVIOR } from "./enemyConfig.js";
 
 export const DIFFICULTIES = {
   easy: {
     label: "Fácil",
-    health: 0.67,       // vida dos monstros (3 vira 2, 5 vira 3)
-    alertRadius: 0.8,   // distância em que eles notam o jogador
+    health: 0.67,
+    alertRadius: 0.8,
     shootRadius: 0.8,   // distância em que eles atiram
-    turnSpeed: 0.7,     // velocidade ao girar para mirar
-    cooldown: 1.5,      // multiplica o intervalo entre tiros (maior = atira menos)
+    turnSpeed: 0.7,
+    cooldown: 1.5,
     projectileSpeed: 0.8
   },
   normal: {
@@ -54,7 +51,6 @@ export function scaledEnemyHealth(base) {
   return Math.max(1, Math.round(base * getDifficulty().health));
 }
 
-// comportamento do monstro (enemyConfig + multiplicadores do nível atual)
 export function getEnemyBehavior(kind) {
   const base = ENEMY_BEHAVIOR[kind];
   const level = getDifficulty();

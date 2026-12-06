@@ -1,66 +1,47 @@
 #!/usr/bin/env python3
-"""Gera os efeitos sintetizados e a trilha do T3 (sem depender de arquivos externos).
-
-Uso (na pasta T3):  python3 tools/generate_sounds.py
-Saida: assets/sounds/*.wav (mono, 22050 Hz, 16 bits)
-"""
 import os
 import wave
 import numpy as np
 
 SR = 22050
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "sounds")
-rng = np.random.default_rng(7)  # semente fixa: os arquivos sao reproduziveis
-
+rng = np.random.default_rng(7)
 
 def time(d):
     return np.linspace(0, d, int(SR * d), endpoint=False)
 
-
 def lowpass(x, k):
-    """Media movel simples de k amostras (filtro passa-baixa barato)."""
     k = max(1, int(k))
     return np.convolve(x, np.ones(k) / k, mode="same")
 
-
 def glide(f0, f1, d, wave_fn=np.sin):
-    """Tom cuja frequencia vai de f0 a f1 (interpolacao exponencial)."""
     t = time(d)
     freq = f0 * (f1 / f0) ** (t / d)
     phase = 2 * np.pi * np.cumsum(freq) / SR
     return wave_fn(phase)
 
-
 def saw(phase):
     return 2 * ((phase / (2 * np.pi)) % 1.0) - 1
-
 
 def square(phase):
     return np.sign(np.sin(phase))
 
-
 def tri(phase):
     return 2 * np.abs(saw(phase)) - 1
-
 
 def decay(d, rate):
     return np.exp(-time(d) * rate)
 
-
 def noise(d):
     return rng.uniform(-1, 1, int(SR * d))
-
 
 def tone(f, d, rate=6, wave_fn=np.sin):
     return wave_fn(2 * np.pi * f * time(d)) * decay(d, rate)
 
-
 def place(buf, clip, start):
-    """Soma clip em buf a partir de start (segundos)."""
     i = int(start * SR)
     end = min(len(buf), i + len(clip))
     buf[i:end] += clip[: end - i]
-
 
 def write(name, x, peak=0.9):
     x = np.asarray(x, dtype=np.float64)
@@ -78,14 +59,11 @@ def write(name, x, peak=0.9):
         w.writeframes(data.tobytes())
     print(f"{name:20s} {len(x) / SR:5.2f}s")
 
-
-# ---------------- Player ----------------
 def player_shoot():
     d = 0.32
     twang = glide(520, 170, d, saw) * decay(d, 13)
     click = lowpass(noise(d), 6) * decay(d, 60)
     return twang * 0.7 + click * 0.5
-
 
 def player_hit():
     d = 0.45
@@ -93,20 +71,17 @@ def player_hit():
     crunch = lowpass(noise(d), 10) * decay(d, 14)
     return thump + 0.6 * crunch
 
-
 def shield_block():
     d = 0.55
     clang = sum(a * tone(f, d, 7) for f, a in [(520, 1), (790, 0.7), (1310, 0.5), (2150, 0.35)])
     click = noise(d) * decay(d, 90)
     return clang + 0.6 * click
 
-
 def shield_up():
     d = 0.28
     swell = lowpass(noise(d), 18) * np.sin(np.pi * time(d) / d)
     knock = tone(160, d, 25)
     return swell + 0.7 * knock
-
 
 def key_pickup():
     notes = [523.25, 659.25, 783.99, 1046.5]
@@ -115,12 +90,9 @@ def key_pickup():
         place(buf, tone(f, 0.3, 9) + 0.3 * tone(f * 2, 0.3, 12), i * 0.08)
     return buf
 
-
-# ---------------- Inimigos ----------------
 def enemy_hit():
     d = 0.22
     return glide(340, 140, d, square) * decay(d, 14) * 0.6 + lowpass(noise(d), 4) * decay(d, 30)
-
 
 def enemy_shoot():
     d = 0.45
@@ -129,21 +101,17 @@ def enemy_shoot():
     base = glide(950, 260, d) * vib
     return base * np.sin(np.pi * np.minimum(t / 0.05, 1) * 0.5) * decay(d, 5)
 
-
 def enemy_die():
     d = 0.9
     body = glide(520, 55, d, saw) * decay(d, 4.5)
     tail = lowpass(noise(d), 12) * decay(d, 6)
     return body * 0.8 + tail * 0.6
 
-
-# ---------------- Sistema ----------------
 def portal_open():
     d = 1.6
     t = time(d)
     chord = sum(np.sin(2 * np.pi * f * t) for f in (110, 165, 220, 277))
     return chord * (np.sin(np.pi * t / d) ** 1.5) + 0.2 * lowpass(noise(d), 30) * (t / d)
-
 
 def portal_close():
     d = 1.3
@@ -154,7 +122,6 @@ def portal_close():
     place(buf, clank, 0.0)
     return buf
 
-
 def key_placed():
     d = 0.9
     bell = sum(a * tone(f, d, 4.5) for f, a in [(880, 1), (1320, 0.6), (1760, 0.4), (2640, 0.2)])
@@ -163,14 +130,12 @@ def key_placed():
     place(buf, thump * 1.2, 0)
     return buf
 
-
 def game_over():
     notes = [440, 392, 330, 220]
     buf = np.zeros(int(SR * 2.0))
     for i, f in enumerate(notes):
         place(buf, tone(f, 0.8, 3.2, tri) + 0.4 * tone(f / 2, 0.8, 3.2), i * 0.38)
     return buf
-
 
 def victory():
     notes = [523.25, 659.25, 783.99, 1046.5, 1318.5]
@@ -181,15 +146,12 @@ def victory():
     place(buf, chord, 1.15)
     return buf
 
-
 def bgm():
-    """Trilha de 32 s em Lá menor (Am, F, C, G), com final emendado no inicio (loop sem corte)."""
     chord_len = 4.0
     chords = [(220.0, 261.63, 329.63), (174.61, 220.0, 261.63), (261.63, 329.63, 392.0), (196.0, 246.94, 293.66)] * 2
     tail = 2.0
     total = chord_len * len(chords) + tail
     buf = np.zeros(int(SR * total))
-    # pad: acordes com ataque e soltura lentos, sobrepostos
     for i, notes in enumerate(chords):
         d = chord_len + 1.5
         t = time(d)
@@ -207,13 +169,11 @@ def bgm():
         for k, idx in enumerate(pattern):
             f = notes[idx] * 2
             place(buf, tone(f, 0.9, 6) * 0.22, i * chord_len + k * 0.5)
-    # emenda: o que passou de 32 s volta para o comeco
     n = int(SR * chord_len * len(chords))
     extra = buf[n:]
     buf = buf[:n]
     buf[: len(extra)] += extra
     return buf
-
 
 if __name__ == "__main__":
     for name, fn in [

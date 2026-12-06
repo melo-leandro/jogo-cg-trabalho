@@ -1,4 +1,3 @@
-/* Interface do jogo (HUD, pop-ups, telas de fim). Cores seguem a loading screen. */
 :root {
   --ui-bg: rgba(14, 16, 24, 0.74);
   --ui-border: rgba(255, 255, 255, 0.16);
@@ -34,7 +33,6 @@ kbd {
   white-space: nowrap;
 }
 
-/* ---------- mira ---------- */
 .crosshair {
   position: fixed; left: 50%; top: 50%; width: 0; height: 0;
   pointer-events: none; z-index: 45; transition: opacity 0.15s;
@@ -74,13 +72,11 @@ kbd {
 }
 .reload-bar div { width: 0; height: 100%; background: #e8d9a8; }
 
-/* ---------- canto inferior esquerdo ---------- */
 .hud-bottom-left {
   position: fixed; left: 18px; bottom: 18px; z-index: 50;
   display: flex; flex-direction: column; gap: 10px; pointer-events: none;
 }
 
-/* painel de vida */
 .hp-panel {
   position: relative; display: flex; align-items: center; gap: 12px;
   width: 330px; padding: 10px 14px; box-sizing: border-box;
@@ -118,7 +114,6 @@ kbd {
 @keyframes hp-pulse { 50% { filter: brightness(1.35); } }
 @keyframes heartbeat { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.22); } }
 
-/* texto flutuante de dano */
 .hp-popups { position: absolute; left: 50%; bottom: 100%; width: 0; height: 0; }
 .hp-pop {
   position: absolute; left: 0; bottom: 4px; transform: translateX(-50%);
@@ -135,14 +130,12 @@ kbd {
   100% { opacity: 0; transform: translate(-50%, -46px) scale(1); }
 }
 
-/* flash de tela cheia ao levar dano */
 .damage-flash { position: fixed; inset: 0; opacity: 0; pointer-events: none; z-index: 40; }
 .damage-flash.hurt { background: radial-gradient(ellipse at center, rgba(210, 0, 0, 0) 40%, rgba(210, 0, 0, 0.55) 100%); }
 .damage-flash.shielded { background: radial-gradient(ellipse at center, rgba(70, 130, 255, 0) 50%, rgba(70, 130, 255, 0.35) 100%); }
 .damage-flash.go { animation: flash-out 0.5s ease-out; }
 @keyframes flash-out { 0% { opacity: 1; } 100% { opacity: 0; } }
 
-/* painel de chaves */
 .keys-panel { padding: 8px 14px 10px; width: 330px; box-sizing: border-box; }
 .keys-title {
   display: flex; justify-content: space-between; margin-bottom: 6px;
@@ -165,7 +158,6 @@ kbd {
 .key-slot.gain { animation: key-gain 0.6s ease-out; }
 @keyframes key-gain { 0% { transform: scale(0.6); } 50% { transform: scale(1.25); } 100% { transform: scale(1); } }
 
-/* ---------- canto superior esquerdo ---------- */
 .hud-chips { position: fixed; left: 18px; top: 18px; z-index: 50; display: flex; gap: 8px; pointer-events: none; }
 .chip {
   display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 999px;
@@ -176,7 +168,6 @@ kbd {
 .chip.night { color: #b9c8ff; }
 .chip-icon { display: grid; place-items: center; }
 
-/* ---------- comandos (canto superior direito) ---------- */
 .controls-panel { position: fixed; top: 18px; right: 18px; z-index: 50; min-width: 230px; padding: 10px 14px; }
 .controls-header {
   display: flex; justify-content: space-between; align-items: center; gap: 14px;
@@ -187,7 +178,6 @@ kbd {
 .controls-panel li { display: flex; align-items: center; gap: 10px; margin: 5px 0; font-size: 13px; }
 .controls-panel li kbd { min-width: 78px; }
 
-/* ---------- pop-ups de aviso ---------- */
 .toast-stack {
   position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 60;
   display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
@@ -211,7 +201,6 @@ kbd {
 .toast-key { border-left-color: var(--ui-gold); }
 .toast-key .toast-icon { color: var(--ui-gold); }
 
-/* ---------- telas de fim ---------- */
 .end-screen {
   position: fixed; inset: 0; display: none; place-items: center; z-index: 1000; padding: 24px;
   color: var(--ui-text); font-family: system-ui, sans-serif; text-align: center;
@@ -239,7 +228,6 @@ kbd {
   .hp-panel.low .hp-fill, .hp-panel.low .hp-icon svg, .key-slot.gain, .end-card, .toast { animation: none; transition: none; }
 }
 
-/* indicador de dificuldade no HUD */
 .chip-level.level-easy { color: var(--ui-green); }
 .chip-level.level-normal { color: var(--ui-text); }
 .chip-level.level-hard { color: #ff6b6b; }

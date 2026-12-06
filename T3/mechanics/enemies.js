@@ -100,10 +100,6 @@ function pushPlayerWithEnemy(enemy, previousPosition, nextPosition, camera) {
   }
 }
 
-// hooks (todos opcionais):
-//   isPlayerAlive()                       -> o player está vivo?
-//   onEnemyShoot(enemy, origin, target)   -> o inimigo quer atirar (retorna nada)
-//   onEnemyHit(enemy) / onEnemyDie(enemy) -> para som e efeitos
 export function createEnemies(scene, wallCollisions, playerCollisions = null, grounds = [], hooks = {}) {
   prepararChavesSoltas(scene, enemyDefinitions.map((enemy) => enemy.keyColor));
 
@@ -266,8 +262,6 @@ export function createEnemies(scene, wallCollisions, playerCollisions = null, gr
     }
   }
 
-  // A dificuldade é escolhida na loading screen, depois que os inimigos já foram criados:
-  // ao clicar em START, a vida de cada um é recalculada com o nível escolhido.
   function applyDifficulty() {
     for (const enemy of enemies) {
       enemy.maxHealth = enemy.health = scaledEnemyHealth(enemy.rawHealth);

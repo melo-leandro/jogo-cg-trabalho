@@ -6,7 +6,6 @@ import { icon } from "./icons.js";
 import { getDifficulty, getDifficultyId } from "../mechanics/difficulty.js";
 
 export function createHud() {
-  // ---- mira e barra de recarga da besta ----
   const crosshair = document.createElement("div");
   crosshair.className = "crosshair";
   crosshair.innerHTML = "<i></i><i></i><i></i><i></i><b></b>";
@@ -28,14 +27,12 @@ export function createHud() {
   const toaster = createToaster();
   const controls = createControlsPanel();
 
-  // canto inferior esquerdo: chaves em cima, vida embaixo
   const bottomLeft = document.createElement("div");
   bottomLeft.className = "hud-bottom-left";
   document.body.appendChild(bottomLeft);
   const setKeys = createKeyPanel(bottomLeft);
   const healthBar = createHealthBar(bottomLeft);
 
-  // canto superior esquerdo: indicadores de música e de dia ou noite
   const chips = document.createElement("div");
   chips.className = "hud-chips";
   chips.innerHTML =
@@ -72,14 +69,13 @@ export function createHud() {
     dayNightChip.firstElementChild.innerHTML = icon(isNight ? "moon" : "sun", { size: 20 });
     dayNightChip.classList.toggle("night", isNight);
   }
-  setMusic(true); // a música começa ligada
+  setMusic(true);
   setNight(false);
 
   window.addEventListener("keydown", (event) => {
     if (event.code === "KeyT" && !event.repeat) controls.toggle();
   });
 
-  // ---- telas de fim de jogo ----
   let restartHandler = () => window.location.reload();
 
   function createEndScreen({ id, iconName, iconColor, title, text, className }) {
@@ -114,7 +110,6 @@ export function createHud() {
   let previousRatio = 1;
 
   return {
-    // pop-up com ícone: notify("texto", { type: "success", icon: "key", color: "#fff", duration: 3000 })
     notify,
     showMessage: (text) => notify(text),
     setMusic,
@@ -150,7 +145,6 @@ export function createHud() {
       crosshair.classList.toggle("dim", on);
     },
 
-    // marcador ao acertar um inimigo com o dardo (vermelho quando ele morre)
     hitMarker(killed) {
       hitMarker.classList.remove("go", "kill");
       void hitMarker.offsetWidth;
@@ -165,7 +159,6 @@ export function createHud() {
       gameOverScreen.style.display = "grid";
     },
 
-    // quem decide o que "reiniciar" significa é o game.js
     onRestart(handler) {
       restartHandler = handler;
     },

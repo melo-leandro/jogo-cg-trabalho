@@ -2,24 +2,20 @@
 
 export const MAX_HP = 100;
 export const HIT_DAMAGE = 10;    // 10% da vida ao ser atingido
-export const SHIELD_DAMAGE = 1;  // 1% da vida se o escudo estiver ativo
-// depois de um golpe, o jogador fica um instante imune: dois projéteis que chegam
-// quase juntos não contam como um golpe duplo
+export const SHIELD_DAMAGE = 1;
 const INVULNERABILITY_TIME = 0.3;
 
 export function createPlayerHealth({ onChange, onDeath } = {}) {
   let hp = MAX_HP;
   let dead = false;
-  let invincible = false;          // modo de depuração (tecla G)
-  let hpBeforeInvincible = MAX_HP; // valor restaurado ao desligar o modo
+  let invincible = false;
+  let hpBeforeInvincible = MAX_HP;
   let immunityLeft = 0;
 
   function notify() {
     onChange?.(hp / MAX_HP, { invincible });
   }
 
-  // Retorna { hit, damage }: hit diz se o golpe contou (para som e efeitos),
-  // damage é quanto de HP foi realmente perdido (0 no modo invencível).
   function damage(shielded) {
     if (dead || immunityLeft > 0) return { hit: false, damage: 0 };
     immunityLeft = INVULNERABILITY_TIME;

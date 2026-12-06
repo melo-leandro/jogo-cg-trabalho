@@ -1,5 +1,3 @@
-// Ícones SVG em linha (sem arquivos externos, herdam a cor do texto via currentColor).
-// fill: true = preenchido; false = só contorno.
 const ICONS = {
   heart: { fill: true, body: '<path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2 0 3.5 1.1 5.4 3 1.9-1.9 3.4-3 5.4-3 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z"/>' },
   shield: { fill: true, body: '<path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5l8-3z"/>' },

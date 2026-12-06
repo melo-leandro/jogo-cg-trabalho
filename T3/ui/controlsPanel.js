@@ -1,7 +1,5 @@
 import { icon } from "./icons.js";
 
-// Painel de comandos (canto superior direito), com teclas em "keycaps".
-// A tecla T recolhe e mostra o painel.
 const NORMAL = [
   ["W A S D", "Mover"], ["Mouse", "Olhar"], ["Shift", "Correr"], ["Espaço", "Pular"],
   ["Clique esq.", "Atirar com a besta"], ["Clique dir. (segurar)", "Levantar o escudo"],

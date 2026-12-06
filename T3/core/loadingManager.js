@@ -1,7 +1,5 @@
 import * as THREE from "three";
 
-// Um único LoadingManager para todo o jogo: texturas, modelos 3D e sons passam por ele.
-// Assim a barra da loading screen reflete o carregamento real dos assets.
 export const loadingManager = new THREE.LoadingManager();
 
 const screen = document.getElementById("loading-screen");
@@ -20,9 +18,6 @@ export function prepareBeforeLoadingComplete(callback) {
   loadingPreparations.push(callback);
 }
 
-// "init" é um item artificial que mantém o manager ocupado enquanto o mundo
-// ainda está sendo montado. Sem ele, onLoad poderia disparar cedo demais, entre
-// duas levas de carregamentos.
 const INIT_ITEM = "init";
 loadingManager.itemStart(INIT_ITEM);
 export function finishInit() {

@@ -135,7 +135,6 @@ html, body {
   background-color: #d63a42;
 }
 
-/* escolha de dificuldade (acima do botão START) */
 #difficulty-select {
   position: absolute;
   top: calc(50% + 182px);

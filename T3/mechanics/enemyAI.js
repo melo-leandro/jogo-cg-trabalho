@@ -18,18 +18,12 @@ export function wrapAngle(angle) {
   return wrapped - Math.PI;
 }
 
-// gira "current" na direção de "goal" pelo caminho mais curto, no máximo maxStep
 export function approachAngle(current, goal, maxStep) {
   const difference = wrapAngle(goal - current);
   if (Math.abs(difference) <= maxStep) return current + difference;
   return current + Math.sign(difference) * maxStep;
 }
 
-// Estados implícitos:
-//   PATRULHA: engaged = false (o movimento de patrulha continua em enemies.js)
-//   ALERTA:   engaged = true, vira para o player (animação de giro) e, alinhado,
-//             atira de tempos em tempos.
-// Retorna true se o inimigo está em alerta (e portanto NÃO deve patrulhar neste quadro).
 export function updateEnemyAI(enemy, delta, camera, wallCollisions, shoot, playerAlive = true) {
   const behavior = getEnemyBehavior(enemy.kind);
   const position = enemy.group.position;
@@ -63,7 +57,6 @@ export function updateEnemyAI(enemy, delta, camera, wallCollisions, shoot, playe
     aligned = Math.abs(wrapAngle(targetYaw - model.rotation.y)) <= AIM_TOLERANCE;
   }
 
-  // condições para atirar: alinhado, perto, recarregado e com linha de visada livre
   if (aligned && distance <= behavior.shootRadius && enemy.cooldown === 0) {
     origin.set(position.x, position.y + 0.5, position.z);
     target.set(camera.position.x, camera.position.y - PLAYER_EYE_TO_CHEST, camera.position.z);

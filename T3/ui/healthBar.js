@@ -1,7 +1,5 @@
 import { icon } from "./icons.js";
 
-// Painel de vida (canto inferior esquerdo): coração, barra com porcentagem,
-// rastro do dano, ícone de escudo e pop-ups "-10%" flutuantes.
 export function createHealthBar(parent = document.body) {
   const panel = document.createElement("div");
   panel.className = "hp-panel ui-panel";
@@ -48,14 +46,12 @@ export function createHealthBar(parent = document.body) {
       status.innerHTML = invincible ? `${icon("star", { size: 12 })} INVENCÍVEL` : "";
     },
 
-    // vermelho ao levar dano, azul se o escudo absorveu o golpe
     flash(shielded) {
       flash.className = `damage-flash ${shielded ? "shielded" : "hurt"}`;
-      void flash.offsetWidth; // reinicia a animação CSS mesmo com golpes seguidos
+      void flash.offsetWidth;
       flash.classList.add("go");
     },
 
-    // texto flutuante sobre o painel: "-10%", "-1%" (escudo) ou "IMUNE" (modo G)
     popDamage(amount, shielded) {
       const pop = document.createElement("div");
       pop.className = "hp-pop " + (amount === 0 ? "immune" : shielded ? "shielded" : "hurt");
