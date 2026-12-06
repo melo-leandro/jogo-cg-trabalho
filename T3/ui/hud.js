@@ -1,5 +1,6 @@
 import { InfoBox } from "../libs/util/util.js";
 import { createKeyPanel } from "./keyPanel.js";
+import { createHealthBar } from "./healthBar.js";
 
 export function createHud() {
   const crosshair = document.createElement("div");
@@ -57,6 +58,7 @@ export function createHud() {
   controlsBox.add("Pular: Espaço");
   controlsBox.add("Disparar besta: Clique esquerdo");
   controlsBox.add("Música: Q");
+  controlsBox.add("Invencibilidade: G");
   controlsBox.add("Câmera orbital: C");
   controlsBox.add("Câmera inicial: R");
   controlsBox.add("Modo construção: B");
@@ -99,6 +101,35 @@ export function createHud() {
   }
 
   const setKeys = createKeyPanel();
+  const healthBar = createHealthBar();
+
+  let restartHandler = () => window.location.reload();
+
+  function createRestartButton() {
+    const button = document.createElement("button");
+    button.textContent = "Reiniciar";
+    Object.assign(button.style, {
+      marginTop: "12px", padding: "10px 28px", font: "bold 18px sans-serif",
+      color: "white", background: "#b3262e", border: "none", borderRadius: "8px", cursor: "pointer"
+    });
+    button.addEventListener("click", () => restartHandler());
+    return button;
+  }
+
+  // tela de morte (HP chegou a zero)
+  const gameOverScreen = document.createElement("div");
+  Object.assign(gameOverScreen.style, {
+    position: "fixed", inset: "0", display: "none", placeItems: "center",
+    background: "rgba(40, 0, 0, 0.82)", color: "white", textAlign: "center",
+    font: "18px sans-serif", padding: "24px", zIndex: "1000"
+  });
+  gameOverScreen.setAttribute("role", "alert");
+  const gameOverContent = document.createElement("div");
+  gameOverContent.innerHTML = "<h1>Você morreu</h1><p>Os monstros do castelo foram mais fortes.</p>" +
+    "<p>Pressione R ou clique no botão para tentar de novo.</p>";
+  gameOverContent.appendChild(createRestartButton());
+  gameOverScreen.appendChild(gameOverContent);
+  document.body.appendChild(gameOverScreen);
 
   const victoryScreen = document.createElement("div");
   Object.assign(victoryScreen.style, {
@@ -109,13 +140,36 @@ export function createHud() {
   victoryScreen.setAttribute("role", "status");
   victoryScreen.innerHTML = `<div><h1>Você escapou do castelo!</h1>` +
     `<p>As quatro chaves abriram o caminho. Fim de jogo.</p>` +
-    `<p>Pressione R para jogar novamente.</p></div>`;
+    `<p>Pressione R ou clique no botão para jogar novamente.</p></div>`;
+  victoryScreen.firstElementChild.appendChild(createRestartButton());
   document.body.appendChild(victoryScreen);
 
   return {
     showVictory(progress) {
       victoryScreen.style.display = "grid";
       victoryScreen.style.opacity = String(progress);
+      // o botão só fica clicável quando a tela terminou de aparecer
+      victoryScreen.style.pointerEvents = progress >= 0.95 ? "auto" : "none";
+    },
+
+    setHealth(ratio, invincible = false) {
+      healthBar.set(ratio, invincible);
+    },
+
+    flashDamage(shielded) {
+      healthBar.flash(shielded);
+    },
+
+    showGameOver() {
+      healthBar.setVisible(false);
+      crosshair.style.display = "none";
+      reloadBar.style.display = "none";
+      gameOverScreen.style.display = "grid";
+    },
+
+    // quem decide o que "reiniciar" significa é o game.js
+    onRestart(handler) {
+      restartHandler = handler;
     },
 
     setCrosshairVisible(visible) {
