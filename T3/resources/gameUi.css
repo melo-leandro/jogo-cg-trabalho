@@ -238,3 +238,8 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   .hp-panel.low .hp-fill, .hp-panel.low .hp-icon svg, .key-slot.gain, .end-card, .toast { animation: none; transition: none; }
 }
+
+/* indicador de dificuldade no HUD */
+.chip-level.level-easy { color: var(--ui-green); }
+.chip-level.level-normal { color: var(--ui-text); }
+.chip-level.level-hard { color: #ff6b6b; }

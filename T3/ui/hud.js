@@ -3,6 +3,7 @@ import { createHealthBar } from "./healthBar.js";
 import { createToaster } from "./toast.js";
 import { createControlsPanel } from "./controlsPanel.js";
 import { icon } from "./icons.js";
+import { getDifficulty, getDifficultyId } from "../mechanics/difficulty.js";
 
 export function createHud() {
   // ---- mira e barra de recarga da besta ----
@@ -39,10 +40,29 @@ export function createHud() {
   chips.className = "hud-chips";
   chips.innerHTML =
     `<div class="chip" id="chip-music" title="Música (Q)"><span class="chip-icon"></span><kbd>Q</kbd></div>` +
+    `<div class="chip" id="chip-sfx" title="Efeitos sonoros (M)"><span class="chip-icon"></span><kbd>M</kbd></div>` +
     `<div class="chip" id="chip-daynight" title="Dia e noite (H)"><span class="chip-icon"></span><kbd>H</kbd></div>`;
   document.body.appendChild(chips);
   const musicChip = chips.querySelector("#chip-music");
   const dayNightChip = chips.querySelector("#chip-daynight");
+  const sfxChip = chips.querySelector("#chip-sfx");
+
+  // dificuldade escolhida na loading screen (só mostra; para trocar, reinicie)
+  const levelChip = document.createElement("div");
+  levelChip.className = `chip chip-level level-${getDifficultyId()}`;
+  levelChip.title = "Dificuldade dos monstros (escolhida na tela inicial)";
+  levelChip.innerHTML = `<span class="chip-icon">${icon("skull", { size: 20 })}</span><span>${getDifficulty().label}</span>`;
+  chips.appendChild(levelChip);
+
+  function refreshDifficulty() {
+    levelChip.className = `chip chip-level level-${getDifficultyId()}`;
+    levelChip.lastElementChild.textContent = getDifficulty().label;
+  }
+
+  function setSfx(on) {
+    sfxChip.classList.toggle("off", !on);
+    sfxChip.firstElementChild.innerHTML = icon(on ? "volume" : "volumeOff", { size: 20 });
+  }
 
   function setMusic(on) {
     musicChip.classList.toggle("off", !on);
@@ -98,6 +118,8 @@ export function createHud() {
     notify,
     showMessage: (text) => notify(text),
     setMusic,
+    setSfx,
+    refreshDifficulty,
     setNight,
 
     showVictory(progress) {

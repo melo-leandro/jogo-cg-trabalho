@@ -1,3 +1,4 @@
+import { scaledEnemyHealth } from "./difficulty.js";
 import * as THREE from "three";
 import {
   atualizarChavesSoltas,
@@ -265,8 +266,19 @@ export function createEnemies(scene, wallCollisions, playerCollisions = null, gr
     }
   }
 
+  // A dificuldade é escolhida na loading screen, depois que os inimigos já foram criados:
+  // ao clicar em START, a vida de cada um é recalculada com o nível escolhido.
+  function applyDifficulty() {
+    for (const enemy of enemies) {
+      enemy.maxHealth = enemy.health = scaledEnemyHealth(enemy.rawHealth);
+      enemy.healthBar.userData.foreground.scale.x = 1;
+      enemy.healthBar.userData.foreground.position.x = 0;
+    }
+  }
+
   return {
     enemies,
+    applyDifficulty,
     colliders,
     targets,
     setNight,

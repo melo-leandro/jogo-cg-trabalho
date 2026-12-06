@@ -2,11 +2,11 @@ import * as THREE from "three";
 import { createProjectileMesh } from "../models/enemyProjectile.js";
 import { firstColliderHit } from "./collision.js";
 import {
-  ENEMY_BEHAVIOR,
   PLAYER_EYE_TO_CHEST,
   PROJECTILE_LIFETIME,
   PROJECTILE_RANGE
 } from "./enemyConfig.js";
+import { getEnemyBehavior } from "./difficulty.js";
 
 // Quantidade de projéteis pré-criados por tipo (se acabarem, o inimigo espera).
 const POOL_SIZE = { bat: 4, slime: 4 };
@@ -52,7 +52,7 @@ export function createEnemyProjectiles(scene, colliders, { onPlayerHit } = {}) {
   function fire(enemy, origin, target) {
     const projectile = pool.find((item) => item.kind === enemy.kind && !item.active);
     if (!projectile) return false;
-    const behavior = ENEMY_BEHAVIOR[enemy.kind];
+    const behavior = getEnemyBehavior(enemy.kind);
 
     projectile.direction.subVectors(target, origin).normalize();
     // nasce um pouco à frente do inimigo, fora do corpo dele

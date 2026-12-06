@@ -5,7 +5,7 @@ import { icon } from "./icons.js";
 const NORMAL = [
   ["W A S D", "Mover"], ["Mouse", "Olhar"], ["Shift", "Correr"], ["Espaço", "Pular"],
   ["Clique esq.", "Atirar com a besta"], ["Clique dir. (segurar)", "Levantar o escudo"],
-  ["Q", "Música"], ["G", "Invencibilidade"], ["H", "Dia e noite"], ["K", "Todas as chaves"],
+  ["Q", "Música"], ["M", "Efeitos sonoros"], ["G", "Invencibilidade"], ["H", "Dia e noite"], ["K", "Todas as chaves"],
   ["C", "Câmera orbital"], ["B", "Modo construção"], ["R", "Câmera inicial"]
 ];
 const ORBIT = [

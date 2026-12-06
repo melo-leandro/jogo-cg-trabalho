@@ -1,3 +1,4 @@
+import { scaledEnemyHealth } from "../mechanics/difficulty.js";
 import * as THREE from "three";
 import { GLTFLoader } from "../build/jsm/loaders/GLTFLoader.js";
 import { loadingManager } from "../core/loadingManager.js";
@@ -68,9 +69,13 @@ function createHealthBar() {
 }
 
 export function createEnemy(definition, onHit) {
+  // vida base (cilindro 5, demais 3) ajustada pela dificuldade escolhida
+  const rawHealth = definition.type === "cylinder" ? 5 : 3;
+  const baseHealth = scaledEnemyHealth(rawHealth);
   const enemy = {
-    health: definition.type === "cylinder" ? 5 : 3,
-    maxHealth: definition.type === "cylinder" ? 5 : 3,
+    rawHealth,
+    health: baseHealth,
+    maxHealth: baseHealth,
     alive: true,
     groundState: { velocityY: 0, isGrounded: false },
     dying: false,
