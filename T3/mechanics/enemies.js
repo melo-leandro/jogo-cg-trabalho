@@ -6,7 +6,7 @@ import {
   registrarChaveDrop
 } from "./keys.js";
 import { createEnemy, setMeshOpacity, FADE_DURATION, ENEMY_LIGHT_INTENSITY } from "../models/enemy.js";
-import { updateEnemyAI } from "./enemyAI.js";
+import { updateEnemyCombat } from "./enemyCombat.js";
 
 const enemyDefinitions = [
   //inimigo1
@@ -223,7 +223,7 @@ export function createEnemies(scene, wallCollisions, playerCollisions = null, gr
       if (!active) continue;
 
       // alerta: vira para o player e atira; enquanto estiver alerta, não patrulha
-      const alerted = updateEnemyAI(
+      const alerted = updateEnemyCombat(
         enemy, delta, camera, wallCollisions,
         (shooter, origin, target) => hooks.onEnemyShoot?.(shooter, origin, target),
         hooks.isPlayerAlive?.() ?? true
