@@ -1,74 +1,81 @@
-// Barra de HP (canto inferior esquerdo) e flash de dano na tela.
+import { icon } from "./icons.js";
 
-const COLORS = { high: "#4caf50", medium: "#f2c230", low: "#e53935", invincible: "#ffd54f" };
+// Painel de vida (canto inferior esquerdo): coração, barra com porcentagem,
+// rastro do dano, ícone de escudo e pop-ups "-10%" flutuantes.
+export function createHealthBar(parent = document.body) {
+  const panel = document.createElement("div");
+  panel.className = "hp-panel ui-panel";
+  panel.innerHTML =
+    `<div class="hp-icon">${icon("heart", { size: 28 })}</div>` +
+    `<div class="hp-main">` +
+      `<div class="hp-label"><span>VIDA</span><span class="hp-status"></span></div>` +
+      `<div class="hp-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Vida">` +
+        `<div class="hp-ghost"></div><div class="hp-fill"></div><div class="hp-percent">100%</div>` +
+      `</div>` +
+    `</div>` +
+    `<div class="hp-shield" title="Escudo (botão direito)">${icon("shield", { size: 26 })}</div>` +
+    `<div class="hp-popups"></div>`;
+  parent.appendChild(panel);
 
-export function createHealthBar() {
-  const root = document.createElement("div");
-  Object.assign(root.style, {
-    position: "fixed", left: "20px", bottom: "20px", width: "280px",
-    font: "bold 13px sans-serif", color: "white", pointerEvents: "none",
-    textShadow: "0 1px 3px black", zIndex: "50"
-  });
+  const fill = panel.querySelector(".hp-fill");
+  const ghost = panel.querySelector(".hp-ghost");
+  const percent = panel.querySelector(".hp-percent");
+  const status = panel.querySelector(".hp-status");
+  const track = panel.querySelector(".hp-track");
+  const shieldIcon = panel.querySelector(".hp-shield");
+  const popups = panel.querySelector(".hp-popups");
 
-  const label = document.createElement("div");
-  label.textContent = "HP";
-  label.style.marginBottom = "4px";
-
-  const track = document.createElement("div");
-  Object.assign(track.style, {
-    width: "100%", height: "22px", boxSizing: "border-box",
-    background: "rgba(20, 8, 8, 0.75)", border: "2px solid #d9d2c0",
-    borderRadius: "4px", overflow: "hidden"
-  });
-
-  const fill = document.createElement("div");
-  Object.assign(fill.style, {
-    width: "100%", height: "100%", background: COLORS.high,
-    transition: "width 0.2s ease-out, background-color 0.2s"
-  });
-  track.appendChild(fill);
-  root.append(label, track);
-  document.body.appendChild(root);
-
+  // flash de tela cheia ao levar dano
   const flash = document.createElement("div");
-  Object.assign(flash.style, {
-    position: "fixed", inset: "0", opacity: "0", pointerEvents: "none", zIndex: "40"
-  });
+  flash.className = "damage-flash";
   document.body.appendChild(flash);
 
-  let ratio = 1;
-  let invincible = false;
-
-  function refresh() {
-    fill.style.width = `${Math.round(ratio * 100)}%`;
-    if (invincible) {
-      fill.style.background = COLORS.invincible;
-      track.style.borderColor = COLORS.invincible;
-      label.textContent = "HP | INVENCÍVEL (G)";
-      return;
-    }
-    fill.style.background = ratio > 0.5 ? COLORS.high : ratio > 0.25 ? COLORS.medium : COLORS.low;
-    track.style.borderColor = "#d9d2c0";
-    label.textContent = "HP";
-  }
+  let shieldOn = false;
 
   return {
-    set(newRatio, isInvincible = false) {
-      ratio = Math.min(1, Math.max(0, newRatio));
-      invincible = isInvincible;
-      refresh();
+    set(ratio, invincible = false) {
+      const clamped = Math.min(1, Math.max(0, ratio));
+      // ceil: com 0,4% de vida ainda aparece 1%, e 0% só quando morreu de fato
+      const value = Math.ceil(clamped * 100 - 1e-9);
+      fill.style.width = `${value}%`;
+      ghost.style.width = `${value}%`; // o rastro demora mais para encolher (CSS)
+      percent.textContent = `${value}%`;
+      track.setAttribute("aria-valuenow", String(value));
+
+      panel.classList.toggle("god", invincible);
+      panel.classList.toggle("low", !invincible && clamped <= 0.25 && clamped > 0);
+      panel.classList.toggle("mid", !invincible && clamped > 0.25 && clamped <= 0.5);
+      status.innerHTML = invincible ? `${icon("star", { size: 12 })} INVENCÍVEL` : "";
     },
+
     // vermelho ao levar dano, azul se o escudo absorveu o golpe
     flash(shielded) {
-      flash.style.background = shielded ? "rgba(80, 140, 255, 0.28)" : "rgba(210, 0, 0, 0.4)";
-      flash.style.transition = "none";
-      flash.style.opacity = "1";
-      void flash.offsetWidth; // força o navegador a aplicar o opacity 1 antes da transição
-      flash.style.transition = "opacity 0.4s ease-out";
-      flash.style.opacity = "0";
+      flash.className = `damage-flash ${shielded ? "shielded" : "hurt"}`;
+      void flash.offsetWidth; // reinicia a animação CSS mesmo com golpes seguidos
+      flash.classList.add("go");
     },
+
+    // texto flutuante sobre o painel: "-10%", "-1%" (escudo) ou "IMUNE" (modo G)
+    popDamage(amount, shielded) {
+      const pop = document.createElement("div");
+      pop.className = "hp-pop " + (amount === 0 ? "immune" : shielded ? "shielded" : "hurt");
+      pop.innerHTML = amount === 0
+        ? `${icon("star", { size: 16 })} IMUNE`
+        : `${shielded ? icon("shield", { size: 16 }) : ""}-${amount}%`;
+      popups.appendChild(pop);
+      setTimeout(() => pop.remove(), 1100);
+    },
+
+    setShield(on) {
+      if (on === shieldOn) return;
+      shieldOn = on;
+      shieldIcon.classList.toggle("on", on);
+    },
+
     setVisible(visible) {
-      root.style.display = visible ? "block" : "none";
-    }
+      panel.style.display = visible ? "flex" : "none";
+    },
+
+    element: panel
   };
 }
