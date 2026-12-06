@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import {
-  createGroundPlaneXZ,
   initRenderer,
   onWindowResize
 } from "../libs/util/util.js";
@@ -11,12 +10,15 @@ import { createWallCollision } from "../mechanics/collision.js";
 import { bridge } from "../models/bridge.js";
 import { criarPortal } from "../models/portal.js";
 import { configureWorldShadows, createDayNightLighting } from "./lighting.js";
+import { createWater } from "./water.js";
+import { createTorches } from "./torches.js";
 
 export function createWorld() {
   const scene = new THREE.Scene();
   const castleCenterX = 286.5;
   const renderer = initRenderer("rgb(135, 206, 235)");
   const toggleDayNight = createDayNightLighting(scene, renderer);
+  const water = createWater();
 
   const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
   camera.position.set(120 - castleCenterX, 4, 0);
@@ -25,8 +27,6 @@ export function createWorld() {
 
   // scene.add(new THREE.AxesHelper(12));
 
-  const ground = createGroundPlaneXZ(600, 600, 1, 1, "#29464a");
-  ground.matrix.setPosition(0, -3, 0);
   const castleArea = new THREE.Group();
   castleArea.position.x = -castleCenterX;
   castleArea.add(bridge, castelo, tallHouse, shortHouse);
@@ -39,12 +39,95 @@ export function createWorld() {
   courtyard.rotation.x = -Math.PI / 2;
   courtyard.position.set(castleCenterX, 0, 0);
   castleArea.add(courtyard);
-  scene.add(ground, castleArea);
+  scene.add(water.mesh, castleArea);
 
   const portal = criarPortal();
   portal.grupo.position.set(castleCenterX - 25, 0, 40);
   castleArea.add(portal.grupo);
   configureWorldShadows(scene);
+  const torchPlacements = [
+    {
+      parent: castelo,
+      position: new THREE.Vector3(115.76, 12.04, -20),
+      rotationY: Math.PI / 2,
+      wallClearance: 0.52,
+      flameAtEyeLevel: true
+    },
+    {
+      parent: castelo,
+      position: new THREE.Vector3(75.24, 12.04, -20),
+      rotationY: -Math.PI / 2,
+      wallClearance: 0.52,
+      flameAtEyeLevel: true
+    },
+    {
+      parent: castelo,
+      position: new THREE.Vector3(115.76, 13.04, 20),
+      rotationY: Math.PI / 2,
+      wallClearance: 0.52,
+      flameAtEyeLevel: true
+    },
+    {
+      parent: castelo,
+      position: new THREE.Vector3(75.24, 12.04, 20),
+      rotationY: -Math.PI / 2,
+      wallClearance: 0.52,
+      flameAtEyeLevel: true
+    },
+    { parent: castelo, position: new THREE.Vector3(99, 20.05, -20) },
+    { parent: castelo, position: new THREE.Vector3(99, 20.05, 20) },
+    {
+      parent: castelo,
+      position: new THREE.Vector3(67.9, 1.6, -2.7),
+      rotationY: -Math.PI / 2,
+      scale: 1.3,
+      flameSize: new THREE.Vector3(0.6, 1.35, 0.6)
+    },
+    {
+      parent: castelo,
+      position: new THREE.Vector3(67.9, 1.6, 2.7),
+      rotationY: -Math.PI / 2,
+      scale: 1.3,
+      flameSize: new THREE.Vector3(0.6, 1.35, 0.6)
+    },
+    {
+      parent: tallHouse,
+      position: new THREE.Vector3(165.852, 0.52, 10.741),
+      rotationY: THREE.MathUtils.degToRad(-14),
+      wallClearance: 0.264,
+      flameAtEyeLevel: true
+    },
+    {
+      parent: tallHouse,
+      position: new THREE.Vector3(165.852, 9.02, 10.741),
+      rotationY: THREE.MathUtils.degToRad(-14),
+      wallClearance: 0.264,
+      flameAtEyeLevel: true
+    },
+    {
+      parent: shortHouse,
+      position: new THREE.Vector3(137.764, 1.02, -20),
+      rotationY: Math.PI / 2,
+      wallClearance: 0.264,
+      flameAtEyeLevel: true
+    },
+    {
+      parent: shortHouse,
+      position: new THREE.Vector3(165.236, 11.02, -12.75),
+      rotationY: -Math.PI / 2,
+      wallClearance: 0.264,
+      flameAtEyeLevel: true
+    },
+    ...portal.pedestais.map((pedestal) => ({
+      parent: pedestal.grupo,
+      position: new THREE.Vector3(
+        Math.sign(pedestal.grupo.position.x) * 1.8,
+        0,
+        Math.sign(pedestal.grupo.position.z) * 1.8
+      )
+    }))
+  ];
+  const torches = createTorches(scene, torchPlacements);
 
   window.addEventListener("resize", () => onWindowResize(camera, renderer));
 
@@ -53,10 +136,12 @@ export function createWorld() {
     scene,
     renderer,
     camera,
-    grounds: [ground, courtyard, bridge, tallHouse, castelo, shortHouse, portal.grupo],
+    grounds: [water.mesh, courtyard, bridge, tallHouse, castelo, shortHouse, portal.grupo],
     wallCollisions: createWallCollision(collisionObjects),
     playerCollisions: createWallCollision(collisionObjects, true),
     toggleDayNight,
+    updateWater: water.update,
+    updateTorches: torches.update,
     portal
   };
 }
