@@ -1,11 +1,40 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head>
-  <meta charset="utf-8">
-  <title>Castelo | T3</title>
-  <meta http-equiv="refresh" content="0; url=./game.html">
-</head>
-<body>
-  <p><a href="./game.html">Abrir o jogo</a></p>
-</body>
+   <head>
+      <title>Castelo | T3</title>
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <link rel="stylesheet" href="./resources/world.css">
+      <link rel="stylesheet" href="./resources/loadingScreen.css">
+      <link rel="stylesheet" href="./resources/gameUi.css">
+   </head>
+
+   <body>
+      <script type="importmap">
+         {"imports": {
+            "three": "./build/three.module.js"
+         }}
+      </script>
+
+      <script src="./libs/glfx/glfx.js"></script>
+
+      <section id="loading-screen">
+         <h1 id="loading-title">CASTELO</h1>
+         <div id="loader"></div>
+         <div id="loading-info">
+            <div id="loading-bar"><div id="loading-bar-fill"></div></div>
+            <div id="loading-percent">0%</div>
+            <div id="loading-label">Preparando...</div>
+         </div>
+         <div id="difficulty-select" role="radiogroup" aria-label="Dificuldade dos monstros">
+            <button type="button" class="diff-btn" data-level="easy" role="radio">Fácil</button>
+            <button type="button" class="diff-btn" data-level="normal" role="radio">Normal</button>
+            <button type="button" class="diff-btn" data-level="hard" role="radio">Difícil</button>
+         </div>
+         <button class="button" id="myBtn" disabled>Carregando...</button>
+      </section>
+
+      <div id="webgl-output">
+         <script type="module" src="game.js"></script>
+      </div>
+   </body>
 </html>
