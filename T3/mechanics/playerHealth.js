@@ -16,10 +16,10 @@ export function createPlayerHealth({ onChange, onDeath } = {}) {
     onChange?.(hp / MAX_HP, { invincible });
   }
 
-  function die() {
+  function die(cause = "enemy") {
     if (dead) return false;
     dead = true;
-    onDeath?.();
+    onDeath?.(cause);
     return true;
   }
 
@@ -35,11 +35,11 @@ export function createPlayerHealth({ onChange, onDeath } = {}) {
     return { hit: true, damage: amount };
   }
 
-  function kill() {
+  function kill(cause = "enemy") {
     if (dead) return false;
     hp = 0;
     notify();
-    return die();
+    return die(cause);
   }
 
   // Tecla G: liga e desliga. Ao desligar, a barra volta ao estado de antes de ligar.

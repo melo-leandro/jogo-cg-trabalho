@@ -59,7 +59,7 @@ export function createWorld() {
     ...exterior.treeCollisions
   ];
   configureWorldShadows(scene);
-  const skybox = createDayNightSkybox(scene, renderer);
+  const skybox = createDayNightSkybox(scene, renderer, camera);
 
   function toggleDayNight() {
     const isNight = toggleLighting();

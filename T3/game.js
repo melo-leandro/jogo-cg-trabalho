@@ -59,12 +59,12 @@ let isDead = false;
 let restarting = false;
 const health = createPlayerHealth({
   onChange: (ratio, { invincible }) => hud.setHealth(ratio, invincible),
-  onDeath: () => {
+  onDeath: (cause) => {
     isDead = true;
     controls.unlock();
     enemyProjectiles.clear();
     play("game_over");
-    hud.showGameOver();
+    hud.showGameOver(cause);
   }
 });
 
@@ -282,7 +282,7 @@ function render() {
     if (!isBuildCameraEnabled()) {
       wallCollision(camera, previousPosition, playerCollisions);
       groundCollision(camera, grounds, delta);
-      if (camera.position.y <= waterLevel + 4) health.kill();
+      if (camera.position.y <= waterLevel + 4) health.kill("water");
     }
   }
 

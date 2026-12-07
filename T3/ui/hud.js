@@ -98,6 +98,7 @@ export function createHud() {
     id: "game-over", className: "end-death", iconName: "skull", iconColor: "#ff6b6b",
     title: "Você morreu", text: "Os monstros do castelo foram mais fortes. Tente de novo."
   });
+  const gameOverMessage = gameOverScreen.querySelector("p");
   const victoryScreen = createEndScreen({
     id: "victory", className: "end-victory", iconName: "portal", iconColor: "#8fb4ff",
     title: "Você escapou do castelo!", text: "As quatro chaves abriram o caminho. Fim de jogo."
@@ -152,10 +153,13 @@ export function createHud() {
       if (killed) hitMarker.classList.add("kill");
     },
 
-    showGameOver() {
+    showGameOver(cause = "enemy") {
       healthBar.setVisible(false);
       crosshair.style.display = "none";
       reloadBar.style.display = "none";
+      gameOverMessage.textContent = cause === "water"
+        ? "Sua armadura era muito pesada para nadar."
+        : "Os monstros do castelo foram mais fortes. Tente de novo.";
       gameOverScreen.style.display = "grid";
     },
 
